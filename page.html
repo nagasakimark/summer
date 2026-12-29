@@ -1,44 +1,33 @@
-<!doctype html><html lang="en-GB">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Willow Bay · The first of August</title>
+<!doctype html><html lang="en-GB"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Willow Bay · Regatta Day</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#091520;color:#fffbe9;height:100dvh;display:grid;place-items:center;font-family:Georgia,serif}
-main{width:min(100vw,133.333dvh);aspect-ratio:4/3;position:relative;overflow:hidden;isolation:isolate;container-type:inline-size;touch-action:none;user-select:none}
-.fill,canvas{position:absolute;inset:0;width:100%;height:100%}
-.plate{background-size:201% 201%;background-repeat:no-repeat}
-canvas,#mask,#fx{pointer-events:none}
-#fx{mix-blend-mode:normal}
+*{box-sizing:border-box}body{margin:0;background:#0c151b;color:#fffce6;height:100dvh;display:grid;place-items:center;font:16px Georgia,serif}
+main{position:relative;width:min(100vw,133.333dvh);aspect-ratio:4/3;overflow:hidden;container-type:inline-size;touch-action:none;user-select:none}
+canvas,#rim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#rim{box-shadow:inset 0 0 5cqw #13111952}
+button{border:0;background:none;color:inherit;cursor:pointer;font:inherit;padding:.8cqw 1.4cqw;text-shadow:0 .15cqw .5cqw #03101a}
+button:hover,button:focus-visible{color:#ffdd85}
+#book{position:absolute;top:2%;right:2%;font:italic bold 3cqw Georgia;opacity:.8}
+#label{position:absolute;top:5%;left:0;right:0;text-align:center;font:italic 3cqw Georgia;text-shadow:0 .2cqw .6cqw #08151a;pointer-events:none;transition:opacity .5s}
+#prompt{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font:2.65cqw Georgia;text-align:center;background:#0b1f2dc4;border-radius:.45cqw;white-space:nowrap}
+#tips button{position:absolute;transform:translate(-50%,-50%);font:600 2.1cqw system-ui;text-shadow:0 1px 3px #000,0 1px 6px #000;white-space:nowrap}
+#dialog{position:absolute;inset:auto 0 0;padding:8cqw 6cqw 3cqw;font:3.35cqw/1.36 Georgia;background:linear-gradient(transparent,#09192de0 34%,#07192bf2);max-height:93%;overflow:auto}
+#dialog b{font:600 2.1cqw system-ui;color:#ffe39f}
+p{margin:1cqw 0;white-space:pre-line}#dialog button{font:600 2.5cqw system-ui;padding-left:0;margin-right:1cqw}
+#dialog.journal{background:repeating-linear-gradient(#fff9e1 0 4.36cqw,#c8d4cf 4.36cqw 4.49cqw);inset:auto 9% 11%;padding:4cqw;color:#213d51;transform:rotate(-1deg);font:italic 3cqw/4.49cqw Georgia;box-shadow:0 .6cqw 3cqw #1116}
+#dialog.journal b,#dialog.journal button{color:#944d2a;text-shadow:none}
+#dialog.journal button:hover{color:#178985}
+#dialog .listen{float:right;font-size:2cqw}
 [hidden]{display:none!important}
-button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;touch-action:manipulation}
-button:hover,button:focus-visible{color:#ffdb71;text-shadow:0 2px 5px #271909}
-button:focus-visible{outline:2px solid #ffda80}
-#cover,#finish{display:flex;align-items:center;flex-direction:column;text-align:center;text-shadow:0 2px 6px #12345799;background:linear-gradient(#06387945,transparent 53%,#10213d94)}
-h1{font:italic bold 13cqw/.95 Georgia;letter-spacing:-.85cqw;margin:2cqw 0 1cqw}
-.kicker{font:600 1.65cqw system-ui;letter-spacing:.44cqw;text-transform:uppercase}
-#cover{padding-top:10cqw}
-#cover button,#finish button{font:italic bold 3.4cqw Georgia;margin-top:auto;margin-bottom:7cqw;padding:1.2cqw 3cqw;border-bottom:1px solid currentColor;text-shadow:0 2px 6px #123}
-#finish{justify-content:center;padding:10cqw 8cqw;background:#06182a70}
-#finish button{margin:1cqw}#finish p{font:italic 3.2cqw/1.6 Georgia}
-#corner{position:absolute;right:1%;top:1%;font:bold 3cqw Georgia;text-shadow:0 1px 5px #132637;padding:1cqw;opacity:.82}
-#paths button{position:absolute;transform:translate(-50%,-50%);min-width:7cqw;height:7cqw;text-shadow:0 1px 4px #00112a,0 0 8px #00112a;font:bold 3cqw Georgia}
-#paths small{font:600 1.9cqw system-ui;display:block;white-space:nowrap}
-#paths{transition:opacity .35s}
-#caption{position:absolute;top:5%;width:100%;pointer-events:none;text-align:center;font:italic 3.4cqw Georgia;text-shadow:0 1px 4px #000,0 0 14px #122}
-#panel{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#031626cc 32%,#031320eb);padding:8cqw 5cqw 3cqw;text-shadow:0 2px 4px #07121a;font:3.25cqw/1.32 Georgia;max-height:98%;overflow:auto}
-#panel p{margin:1cqw 0;white-space:pre-line}
-#panel b{font:bold 2.2cqw system-ui;color:#ffdf85}
-#panel button{font:600 2.5cqw system-ui;padding:1cqw 2cqw 1cqw 0;margin-right:1cqw}
-#panel button:before{content:'▸ ';color:#ffdb71}
-#panel .audio{float:right;font-size:1.9cqw}
-#panel.paper{left:9%;right:9%;bottom:8%;padding:4cqw 5cqw;color:#19394d;background:repeating-linear-gradient(#fff9df 0 4.34cqw,#cad9ce 4.34cqw 4.43cqw);box-shadow:0 1cqw 3cqw #09152866;text-shadow:none;transform:rotate(-1deg);font:italic 3cqw/4.43cqw Georgia}
-#panel.paper b,#panel.paper button:before{color:#b04528}#panel.paper button:hover{color:#993b29;text-shadow:none}
+#cover{position:absolute;inset:0;text-align:center;background:linear-gradient(#0634756b,transparent 59%,#06273e59);text-shadow:0 .22cqw .8cqw #06264e80;padding-top:6cqw}
+h1{font:italic bold 11cqw/.94 Georgia;letter-spacing:-.65cqw;margin:1.8cqw 0}
+#cover small{letter-spacing:.34cqw;font:600 1.55cqw system-ui;letter-spacing:.34cqw}
+#cover em{font:italic 3.8cqw Georgia}
+#begin{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);font:italic bold 3.4cqw Georgia;white-space:nowrap;border-bottom:1px solid #fff8d7}
 </style>
-<main>
-<div class="fill plate" id="bg"></div><canvas id="actors"></canvas><div class="fill plate" id="mask"></div>
-<canvas id="fx" width="800" height="600"></canvas>
-<div id="paths"></div><div id="caption" aria-live="polite"></div>
-<button id="corner" aria-label="Open notebook" hidden>☰</button>
-<section id="cover" class="fill"><div class="kicker">Cornwall　·　Summer 1997</div><h1>Willow Bay</h1><div style="font:italic 3.2cqw Georgia">The first of August</div><button id="begin">Begin summer　›</button></section>
-<div id="panel" role="dialog" aria-live="polite" hidden></div>
-<section id="finish" class="fill" hidden><div class="kicker">1 August 1997　·　Willow Bay</div><p id="entry"></p><div class="kicker">End of day one</div><button id="again">Play again</button></section>
-</main><script>/*BUNDLE*/</script></html>
+<main><canvas id="land" width=640 height=480></canvas><canvas id="kid"></canvas><canvas id="front" width=640 height=480></canvas><div id="rim"></div>
+<div id="label" aria-live="polite"></div><div id="tips"></div>
+<button id="book" aria-label="Notebook and help">?</button><button id="prompt" hidden></button>
+<section id="dialog" role="dialog" aria-live="polite" hidden></section></main>
+<div id="cover" hidden><small>CORNWALL　·　AUGUST 1997</small><h1>Willow Bay</h1><em>Regatta Day</em><button id="begin">Begin summer　›</button></div><script>/*GAME*/</script></html>
+

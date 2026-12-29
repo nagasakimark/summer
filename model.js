@@ -79,7 +79,7 @@ export function model(canvas){
   g.mouth.scale.y=chat?.04+.028*Math.sin(t*19):.019
   g.net.visible=net
  }
- return function({x,y,dx,dy,walk,time,swing,net,boy,portrait,pitch,size,warm}){
+ return function({x,y,dx,dy,walk,time,swing,net,boy,portrait,pitch,size,warm,jump,jumpingNow}){
   cam.rotation.x=-pitch;cam.updateMatrixWorld()
   sun.color.set(warm?0xffaa69:0xfff3de);sky.intensity=warm?1.04:1.76
   kid.root.visible=!portrait;friend.root.visible=!!boy||portrait
@@ -88,7 +88,8 @@ export function model(canvas){
    cam.rotation.x=-.12;cam.updateMatrixWorld()
    draw(friend,50,127,.489,.12,false,time,0,false,true)
   }else{
-   draw(kid,x,y,size,angle,walk,time,swing,net,false)
+   draw(kid,x,y,size,jumpingNow?-.43:angle,walk,time,swing,net,false)
+   if(jumpingNow){kid.body.position.y=jump*.98;kid.legs[0].rotation.x=jump*.55;kid.legs[1].rotation.x=-jump*.5;kid.arms[0].rotation.z=-.2-jump*1.95;kid.arms[1].rotation.z=.2+jump*1.95;kid.shade.material.opacity=.34-jump*.21}else{kid.arms[0].rotation.z=-.18;kid.arms[1].rotation.z=.18;kid.shade.material.opacity=.34}
    if(boy)draw(friend,...boy,size*1.09,-.58,false,time+1,0,false,false)
   }
   renderer.render(scene,cam)

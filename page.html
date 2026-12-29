@@ -24,10 +24,29 @@ h1{font:italic bold 11cqw/.94 Georgia;letter-spacing:-.65cqw;margin:1.8cqw 0}
 #cover small{letter-spacing:.34cqw;font:600 1.55cqw system-ui;letter-spacing:.34cqw}
 #cover em{font:italic 3.8cqw Georgia}
 #begin{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);font:italic bold 3.4cqw Georgia;white-space:nowrap;border-bottom:1px solid #fff8d7}
+#desk{position:absolute;inset:0;background:radial-gradient(ellipse at 45% 42%,#f7c47366,transparent 72%),repeating-linear-gradient(2deg,#91502f 0,#a45d38 .6cqw,#975335 1cqw,#af6844 1.4cqw);perspective:140cqw;z-index:5}
+#spread{position:absolute;inset:9% 9% 16%;background:linear-gradient(90deg,#f6eed2,#fffbee 45%,#d8c5a4 50%,#faf2d9 54%,#fffaeb);border:.6cqw solid #275673;border-radius:.8cqw;box-shadow:.4cqw .8cqw #b9aa8d,.8cqw 1.2cqw #203847,1cqw 2cqw 3cqw #522d1d;display:grid;grid-template-columns:1fr 1fr;color:#214259;transform:rotate(-2deg);transform-style:preserve-3d}
+#leaf{position:absolute;inset:-1% -1% -1% 50%;background:linear-gradient(90deg,#16374c,#327495 7%,#235874);transform-origin:left;transform:rotateY(-179deg);transition:transform .75s;backface-visibility:hidden;box-shadow:.6cqw .7cqw 1cqw #33180866}
+#leaf b{display:block;margin:10cqw 4cqw;background:#f8f3da;padding:2cqw;text-align:center;font:italic bold 3cqw Georgia}
+#desk.closed #leaf{transform:rotateY(0)}
+#desk.closed #spread{background:transparent;border-color:transparent;box-shadow:none}
+#desk.closed article{visibility:hidden}
+#desk article{padding:3cqw;font:italic 2.55cqw/1.4 Georgia}
+#desk article+article{background:repeating-linear-gradient(transparent 0 3.7cqw,#5b97b744 3.7cqw 3.8cqw);margin:2cqw 1cqw}
+#desk button{font:600 2.15cqw system-ui;color:#24566d;text-shadow:none;padding:.55cqw;text-align:left}
+#desk button:hover{color:#b0422c;text-decoration:underline}
+#desk nav{position:absolute;bottom:3%;left:0;right:0;display:flex;justify-content:center;gap:2cqw}
+#desk nav button{color:#fff9db;padding:.7cqw 2cqw;background:#442918aa;border-radius:2cqw}
+#sketch{width:100%;aspect-ratio:4/3;background-size:300% 300%;mix-blend-mode:multiply;transform:rotate(-3deg);margin:4cqw 0}
+#desk:after{content:'';position:absolute;right:3%;top:25%;height:33cqw;width:1.6cqw;background:linear-gradient(#ff9789 6%,#baa792 6% 10%,#f7c339 10% 94%,#face88 94% 98%,#333 98%);box-shadow:.25cqw .3cqw .5cqw #33221199;transform:rotate(7deg)}
+#cover{inset:0;z-index:7}
 </style>
 <main><canvas id="land" width=640 height=480></canvas><canvas id="kid"></canvas><canvas id="front" width=640 height=480></canvas><div id="rim"></div>
 <div id="label" aria-live="polite"></div><div id="tips"></div>
 <button id="book" aria-label="Notebook and help">?</button><button id="prompt" hidden></button>
-<section id="dialog" role="dialog" aria-live="polite" hidden></section></main>
+<section id="dialog" role="dialog" aria-live="polite" hidden></section><section id="desk" hidden class="closed">
+<div id="spread"><article>Friday, 1 August 1997<div id="sketch"></div><span id="caption"></span></article><article id="write"></article><div id="leaf"><b>Mia’s summer<br>Willow Bay</b></div></div>
+<nav><button id="read">Read again</button><button id="back">Close diary</button></nav></section>
+</main>
 <div id="cover" hidden><small>CORNWALL　·　AUGUST 1997</small><h1>Willow Bay</h1><em>Regatta Day</em><button id="begin">Begin summer　›</button></div><script>/*GAME*/</script></html>
 

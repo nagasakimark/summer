@@ -12,3 +12,9 @@ Explore the garden, meet Charlie on the quay and float a paper boat at the cove.
 Run npm ci and npm run build with modern Node.js. Edit game.js, model.js and page.html, then rebuild index.html. The three PNG sheets contain the original generated environment plates. Characters are procedural Three.js meshes. Navigation uses a projected ground plane and per-shot boundaries. Ambient audio uses Web Audio and dialogue uses the browser speech synthesis API.
 
 This is one playable day. The wider August curriculum, persistent saves and additional characters are outside this prototype.
+
+## 3D map experiment
+Open [map/index.html](map/index.html) locally to try the independent Three.js map study. Drag the scene to turn, zoom with the wheel or buttons, and choose Walk to follow Mia. Use the arrows or tap along the waterfront. Tap the screen after hiding controls to restore them. Walk mode limits rotation to keep the camera out of the houses. The village behind the waterfront is scenery. This study does not run the day-one story.
+
+Rebuild from the map folder using node build.mjs after installing the parent package dependencies.
+

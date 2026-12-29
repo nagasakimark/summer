@@ -1,18 +1,27 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Willow Bay • A summer walk</title>
+<!doctype html><html lang="en-GB"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Willow Bay · Down by the water</title>
 <style>
-body{margin:0;overflow:hidden;background:#87d9fb;color:white;font:16px system-ui}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;padding:clamp(12px,3vw,38px);pointer-events:none;gap:8px}
-header{top:0;background:linear-gradient(#173f6755,transparent)}footer{bottom:0;justify-content:center;background:linear-gradient(transparent,#08284077)}
-h1{margin:0 auto 0 0;font:italic bold clamp(24px,4vw,50px)/1 Georgia;text-shadow:0 2px 8px #244b6677;letter-spacing:-.05em}
-small{display:block;font:600 11px system-ui;letter-spacing:.19em;margin-top:6px}
-button{pointer-events:auto;cursor:pointer;border:none;color:#fff;background:#112e40ce;border-radius:30px;padding:12px 17px;font:600 14px system-ui}
-button[aria-pressed=true],button:hover{background:#fff6dd;color:#253c47}
-#hint{position:fixed;bottom:105px;left:50%;transform:translateX(-50%);padding:8px 15px;border-radius:25px;background:#103548aa;text-align:center;pointer-events:none;transition:opacity 1s;width:max-content;max-width:85vw;font-size:14px}
-@media(max-width:640px){button{font-size:12px;padding:10px}small{font-size:8px}#hint{bottom:65px;font-size:12px}footer{gap:4px}}
+*{box-sizing:border-box}body{margin:0;background:#0c151b;color:#fffce6;height:100dvh;display:grid;place-items:center;font:16px Georgia,serif}
+main{position:relative;width:min(100vw,133.333dvh);aspect-ratio:4/3;overflow:hidden;container-type:inline-size;touch-action:none;user-select:none}
+canvas,#rim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#rim{box-shadow:inset 0 0 5cqw #13111952}
+button{border:0;background:none;color:inherit;cursor:pointer;font:inherit;padding:.8cqw 1.4cqw;text-shadow:0 .15cqw .5cqw #03101a}
+button:hover,button:focus-visible{color:#ffdd85}
+#book{position:absolute;top:2%;right:2%;font:italic bold 3cqw Georgia;opacity:.8}
+#label{position:absolute;top:5%;left:0;right:0;text-align:center;font:italic 3cqw Georgia;text-shadow:0 .2cqw .6cqw #08151a;pointer-events:none;transition:opacity .5s}
+#prompt{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font:2.65cqw Georgia;text-align:center;background:#0b1f2dc4;border-radius:.45cqw;white-space:nowrap}
+#tips button{position:absolute;transform:translate(-50%,-50%);font:600 2.1cqw system-ui;text-shadow:0 1px 3px #000,0 1px 6px #000;white-space:nowrap}
+#dialog{position:absolute;inset:auto 0 0;padding:8cqw 6cqw 3cqw;font:3.35cqw/1.36 Georgia;background:linear-gradient(transparent,#09192de0 34%,#07192bf2);max-height:93%;overflow:auto}
+#dialog b{font:600 2.1cqw system-ui;color:#ffe39f}
+p{margin:1cqw 0;white-space:pre-line}#dialog button{font:600 2.5cqw system-ui;padding-left:0;margin-right:1cqw}
+#dialog.journal{background:repeating-linear-gradient(#fff9e1 0 4.36cqw,#c8d4cf 4.36cqw 4.49cqw);inset:auto 9% 11%;padding:4cqw;color:#213d51;transform:rotate(-1deg);font:italic 3cqw/4.49cqw Georgia;box-shadow:0 .6cqw 3cqw #1116}
+#dialog.journal b,#dialog.journal button{color:#944d2a;text-shadow:none}
+#dialog.journal button:hover{color:#178985}
+#dialog .listen{float:right;font-size:2cqw}
+[hidden]{display:none!important}
 </style>
-<canvas></canvas>
-<header><h1>Willow Bay<small>CORNWALL • AUGUST 1997</small></h1><button id="time">Sunset</button><button id="hide">Hide</button></header>
-<footer><button id="map">Overview</button><button id="walk">Walk</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="home">Reset</button></footer>
-<div id="hint">Drag to turn · Scroll to zoom · Tap the path to walk</div>
+<main><canvas id="land" width=640 height=480></canvas><canvas id="kid"></canvas><canvas id="front" width=640 height=480></canvas><div id="rim"></div>
+<div id="label" aria-live="polite"></div><div id="tips"></div>
+<button id="book" aria-label="Notebook and help">?</button><button id="prompt" hidden></button>
+<section id="dialog" role="dialog" aria-live="polite" hidden></section></main>
 <script>/*GAME*/</script></html>

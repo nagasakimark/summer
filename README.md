@@ -13,8 +13,9 @@ Run npm ci and npm run build with modern Node.js. Edit game.js, model.js and pag
 
 This is one playable day. The wider August curriculum, persistent saves and additional characters are outside this prototype.
 
-## 3D map experiment
-Open [map/index.html](map/index.html) locally to try the independent Three.js map study. Drag the scene to turn, zoom with the wheel or buttons, and choose Walk to follow Mia. Use the arrows or tap along the waterfront. Tap the screen after hiding controls to restore them. Walk mode limits rotation to keep the camera out of the houses. The village behind the waterfront is scenery. This study does not run the day-one story.
+## Down by the water — revised map
+Open [map/index.html](map/index.html) in a WebGL 2 browser. This independent, single-file map prototype replaces the earlier all-3D experiment. The root game is unchanged.
 
-Rebuild from the map folder using node build.mjs after installing the parent package dependencies.
+Follow the cottage lane up to the harbour. Tap scenery to approach, use arrows to move, and use Space for a nearby action. Press H for location labels or ? for help, sound and memories. Go right from the harbour to lower the crab line at the blue crate. Wait for the float to dip and pull. Return down the pier and walk towards the bottom of the quay for Shell Cove. Tap the water there to skim a stone. Return to the blue cottage door with a memory to write your diary. Reloading clears the session.
 
+The four original painted backgrounds in map/shore.png are combined with real-time water, tide, wildlife, foreground rigging and animated 3D characters. No video frames are included. Rebuild with node build.mjs inside map after installing dependencies in the parent folder.

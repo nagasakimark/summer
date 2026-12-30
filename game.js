@@ -7,7 +7,7 @@ const plate=document.createElement('canvas');plate.width=640;plate.height=480
 const still=plate.getContext('2d'),pic=new Image(),panel=$('dialog'),tips=$('tips'),prompt=$('prompt')
 const {sin,cos,hypot,PI}=Math,clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
 const draw=model($('kid'))
-const names=['Rose Cottage','Willow Bay','Seven Pots Pier','Shell Cove','The attic','May’s kitchen','Gorse Point','The last light','The sitting room','Back garden','Uncle Kit’s shed']
+const names=['Rose Cottage','Willow Bay','Seven Pots Pier','Shell Cove','The attic','May’s kitchen','Gorse Point','The last light','The sitting room','Back garden','Uncle Kit’s shed','The drive','On the doorstep','The apple tree']
 let r=0,x=241,y=369,dx=1,dy=0,t=0,last=0,moving=false,dest=null,keys={},showUntil=0,labelUntil=0,angle=0
 let caught=false,colour='',crabs=0,shell=0,skips=0,swing=-5,line=null,foot=[],step=0,stones=[],rings=[],shoal=[],scare=-8,boatAt=-30,look=false
 let audio,wind,mute=false,bird=1,started=false,help=false,points=[],nearby=null,mem=[],finished=false
@@ -58,28 +58,20 @@ function postbox(){
  post=v;remember(v);tone(179,58,.2);note('Posted! The last collection is at five.')
  }]),true)
 }
-function kitchen(){
- if(!tea&&r===5&&seenSunset)tea='Fish and chips';if(tea)return sitDown()
- say('Aunt May','Morning, Mia! How are you?',[['I’m hungry!',()=>say('Aunt May','Toast and marmalade?',[['Yes, please!',()=>remember('I like toast.')],['No, thank you.']])],['I’m happy!',()=>say('Aunt May','It’s regatta day! Find Charlie by the boats.')]])
-}
+
 function details(){
  if(r===4&&t-jumping<2.52){
  const q=(t-jumping-.315)/.63
  let squash=5*Math.max(0,1-Math.abs(q-Math.round(q))*7)
- ctx.drawImage(plate,471,270,150,84,471,270+squash,150,84-squash)
+ ctx.drawImage(plate,363,372,190,95,363,372+squash,190,95-squash)
  }
- if(r===5){
- for(let i=0;i<3;i++){
- let pts=[]
- for(let j=0;j<=25;j++)pts.push([508+3*i+sin(t*2+j*.25+i)*j*.23,114-j*1.34])
- path(ctx,pts,'#fffde757',1.4)
- }}
+
  if(r===7){
  for(let i=0;i<55;i++){
  let a=80+sin(i*27)*i*.77,b=202+i*1.48+sin(i+t*1.4)
  ellipse(ctx,a,b,2+2*sin(i+t),.65,'#ffe884aa')
  }}
- 
+
  if(r===1&&raced&&!called&&t-lastChime>11){lastChime=t;chime([750,900,750,900],.105)}
  if(r===3&&castle){
  path(ctx,[[122,376],[122,315]],'#785130',2)
@@ -114,7 +106,7 @@ function remember(q){if(!mem.includes(q))mem.push(q);storeDay()}
 function clear(){window.speechSynthesis?.cancel();panel.hidden=true;look=false;help=false;$('book').hidden=false}
 function say(name,q,options=[['OK']],paper=false){
  dest=null;keys={};help=false;tips.hidden=prompt.hidden=$('book').hidden=true;labelUntil=0; document.getElementById('label').textContent=''
- panel.className=paper?'journal':'';panel.hidden=false;panel.replaceChildren()
+ panel.className=paper?'journal':meal?'meal':'';panel.hidden=false;panel.replaceChildren()
  function el(tag,text,fn){let e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;panel.append(e);return e}
  if(!paper&&!mute&&window.speechSynthesis){el('button','Listen',()=>speak(q)).className='listen';speak(q)}
  el('b',name);el('p',q)
@@ -122,6 +114,7 @@ function say(name,q,options=[['OK']],paper=false){
  panel.scrollTop=0
 }
 function notebook(){
+ if(meal)return
  if(t-jumping<2.52)return
  if(race){race=null;routes()}
  if(line){line=null;note("Line wound in.")}
@@ -129,22 +122,24 @@ function notebook(){
  'Walk up the lane. Look for a butterfly.',
  'Left to the cottage, right to the pier. Walk towards me for the beach.',
  'Go to the blue box. Pull when the line dips! Walk back down the pier to leave.',
- 'Try the sandcastle and the sea. Head up the coast path for sunset.', 'Tap the bottom edge for the kitchen. Your blue diary is beside the radio.', 'Tap the toast for breakfast or the garden door to go out.', 'Tap the bend to watch the sunset. The gate leads back to the cove.', 'Head home for tea at the bottom of the path.', 'Tap the TV to change channels. The kitchen is behind you.', 'The shed is open. Try the football or follow the lane on the right.', 'Look at the model boat on the workbench. The door leads outside.'
+ 'Try the sandcastle and the sea. Head up the coast path for sunset.', 'The blue diary is on the desk. Tap the bottom left for the kitchen.', 'Tap the table to sit down. The garden is on the left.', 'Tap the bend to watch the sunset. The gate leads back to the cove.', 'Head home for tea at the bottom of the path.', 'Tap the TV to change channels. The kitchen is behind you.', 'Tom is in the shed. The drive leads to the lane. Come back at dusk.', 'Look at the model boat on the workbench. The door leads outside.','The gate leads to the lane.','Sit with Lucy or try the swing.','Tap the swing to go higher.'
  ][r]+'\n\n'+(mem.join(' ')||'My first day in Cornwall.')+'\n\nTap a place or use the arrow keys. Space to act. H shows places.',[['Back'],['Show places',()=>{help=true}],[mute?'Sound on':'Sound off',()=>{mute=!mute;notebook()}]],true)
 }
 $('book').onclick=notebook
-import rooms from './rooms.png'
+import rooms from './inside.png'
+import yard from './outside.png'
+const garden=new Image()
 import pictures from './pictures.png'
 const interior=new Image(),desk=$('desk'),write=$('write'),saveKey='willowbay.house.1'
-let jumping=-10,tv=0,breeze=true,ate=false,meal=false,bit=0,pages=[],current=0,ball=-10,tools=false,carved=false,night=false
+let jumping=-10,tv=0,breeze=true,ate=false,meal=false,pages=[],current=0,ball=-10,tools=false,carved=false,night=false
 function storeDay(){
- try{localStorage.setItem(saveKey,JSON.stringify({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called}))}
+ try{localStorage.setItem(saveKey,JSON.stringify({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called,jam,breakfast}))}
  catch{note('This browser cannot save the diary.')}
 }
 function restore(){
  try{const day=JSON.parse(localStorage.getItem(saveKey))
  if(!day||!Array.isArray(day.pages)||!Array.isArray(day.mem))return false
- ;({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called}=day)
+ ;({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called,jam,breakfast}=day)
  return true}catch{return false}
 }
 function pageButton(q,fn){
@@ -194,19 +189,38 @@ function shut(){
 }
 $('back').onclick=shut
 $('read').onclick=()=>{current=pages.length-1;showPage()}
+let jam=null,breakfast=false,fadeAt=-5,afterFade=null,swung=-9
 function sitDown(){
- meal=true;bit=0;dest=null;keys={};$('kid').hidden=true
- if(!tea)tea='Fish and chips'
+ meal=true;dest=null;keys={}
  tone(142,81,.4)
- say('Aunt May','Come and sit by me. '+(tea==='Fish and chips'?'Fish and chips for tea!':'Your '+tea.toLowerCase()+' is coming. Have a chip!'),[['Thank you!',eat],['Leave the table',leave]])
+ if(seenSunset||tea){
+  if(!tea)tea='Fish and chips'
+  say('Aunt May',tea+' for tea!',[['Thank you!',()=>say('Uncle Kit',raced?'Did you win the race?':'Did you see the sea?',[['Yes!',finishTea],['No!',finishTea]])],['Leave the table',leave]])
+ }else if(breakfast){
+  say('Lucy',jam?'More jam, Mia?':'More toast, Mia?',[['Yes, please!',()=>{leave();note('Lucy shares her toast.')}],['No, thank you.',leave]])
+ }else{
+  say('Aunt May','Good morning, Mia!',[['Good morning!',()=>say('Lucy','Do you like jam?',[
+   ['Yes, I do.',()=>passJam(true)],['No, I don’t.',()=>passJam(false)]])],['Later',leave]])
+ }
 }
-function eat(){
- bit++;tone(410,122,.13)
- if(bit===1)return say('Uncle Kit',crabs?'Did that crab pinch your finger?':raced?'Did your paper boat stay afloat?':'Have you seen the sea yet?',[['Yes!',eat],['No!',eat]])
- ate=true;remember('I ate with my family.');storeDay()
- say('Aunt May','One last chip. Who wants it?',[['Me, please!',()=>{leave();note('The last chip was mine!')}],['For you!',()=>{leave();note('Uncle Kit grins.')}],['Up to bed',()=>{leave();enter(4,324,401)}]])
+function passJam(answer){
+ jam=answer
+ say('Lucy',jam?'Here you are!':'Toast for you. Jam for me!',[['Thank you!',()=>say('Tom','Look! A boat!',[['Where?',()=>fadeMeal(()=>{
+  breakfast=true;remember(jam?'I like jam.':'I like toast.')
+  say('Uncle Kit','It’s a red boat.',[['A red boat!',()=>say('Tom','Come to the shed!',[['Let’s go!',()=>{leave();enter(9,244,283)}],['Later',leave]])]])
+ })]])]])
 }
-function leave(){storeDay();meal=false;$('kid').hidden=false;showUntil=t+3}
+function fadeMeal(done){
+ fadeAt=t;afterFade=done;tone(740,590,.15);$('book').hidden=true
+}
+function finishTea(){
+ fadeMeal(()=>{
+  ate=true;remember('I ate with my family.')
+  say('Lucy','Can we sit outside?',[['Yes!',()=>{leave();enter(12,320,390)}],['Up to bed',()=>{leave();enter(4,216,400)}],['Later',leave]])
+ })
+}
+function leave(){meal=false;storeDay();showUntil=t+3;routes()}
+
 function bed(){
  jumping=t;remember('I jumped on the bed.');storeDay()
  for(let j=0;j<4;j++)tone(123,265,.23,.035,.32+j*.63)
@@ -218,34 +232,57 @@ function channel(n){
  tv=n;storeDay();tone(500,90,.09)
  if(n){note(['','Sunny spells in Cornwall','City 1 – 0 United','The harbour race'][n]);chime([392,523,659],.17)}
 }
-function fabric(a,b,w,h,strength){
- if(!breeze)return
+function curtain(x,y,h,dir){
  for(let j=0;j<h;j+=2){
- let k=j/h,shift=strength*k*k*(.6+sin(t*1.85-k*2)*.65+.24*sin(t*3+k*4))
- ctx.drawImage(plate,a,b+j,w,2,a+shift,b+j,w,2)
+  let k=j/h,shift=dir*k*k*(9+(breeze?10*sin(t*1.85-k*2)+5*sin(t*3+k*4):0))
+  for(let i=0;i<30;i++){
+   let v=sin(i*.62+k*.7)
+   ctx.fillStyle=i%8===0||j%10<2?'#f5f0d6':v>.4?'#87bdd2':v<-.45?'#416889':'#628fa9'
+   ctx.fillRect(x+shift+i*(1+k*.3),y+j+v*1.6,2,3)
+  }
  }
 }
 function roomFX(){
  if(r===4){
- fabric(146,0,108,233,8);fabric(393,0,77,205,-10)
- ctx.save();ctx.transform(.87,-.19,.38,.49,128,236)
- ctx.fillStyle='#372b23';ctx.fillRect(-1,3,62,48)
- ctx.fillStyle='#205479';ctx.fillRect(0,0,60,47)
+ // Marmalade sits against the pillow.
+ for(let k of [-1,1]){
+  ellipse(ctx,584+k*13,299,7,8,'#8d5028')
+  ellipse(ctx,584+k*15,329,8,11,'#a86731')
+ }
+ ellipse(ctx,584,326,16,18,'#955628')
+ ellipse(ctx,584,309,18,16,'#b87739')
+ for(let k of [-1,1]){
+  ellipse(ctx,584+k*7,306,2,2,'#321f1a')
+  ellipse(ctx,584+k*11,340,9,7,'#c2874f')
+ }
+ ellipse(ctx,584,315,9,6,'#e4b674');ellipse(ctx,584,311,4,3,'#351e11')
+ curtain(22,66,179,1);curtain(318,27,170,-1)
+ ctx.save();ctx.transform(.88,-.21,.4,.49,362,196)
+ ctx.fillStyle='#352a2a';ctx.fillRect(0,4,62,48)
+ ctx.fillStyle='#fff2c7';ctx.fillRect(0,2,62,46)
+ ctx.fillStyle='#205479';ctx.fillRect(0,0,62,44)
  ctx.fillStyle='#fff0ba';ctx.fillRect(9,7,41,19)
  ctx.fillStyle='#244053';ctx.font='italic bold 12px Georgia';ctx.fillText('Mia',17,21)
  if(pages.length){ctx.fillStyle='#c23729';ctx.fillRect(46,38,5,19)}
  ctx.restore()
- for(let j=0;j<Math.min(3,shell.toString(2).split('1').length-1);j++)ellipse(ctx,281+j*12,194-j,5,3,'#fff3dc')
- if(carved)paperBoat(348,181,'#b65336')
- for(let j=0;j<18;j++)ellipse(ctx,235+sin(t*.4+j)*49,298+(t*6+j*31)%111,.85,.85,'#fffde7a3')
- if(night||seenSunset){
- let g=ctx.createRadialGradient(155,256,12,155,256,433);g.addColorStop(0,'#ffa82e24');g.addColorStop(1,'#081a46c9');ctx.fillStyle=g;ctx.fillRect(0,0,640,480)
+ ctx.save();ctx.translate(451,140);ctx.transform(1,-.17,0,1,0,0);ctx.translate(-451,-140)
+ path(ctx,[[451,140],[458,135],[516,135],[510,140]],'#706252')
+ path(ctx,[[510,140],[516,135],[516,173],[510,178]],'#141016')
+ path(ctx,[[463,135],[463,126],[503,126],[503,135]],'#282329',3)
+ ctx.fillStyle='#201f24';ctx.fillRect(451,140,59,38)
+ for(let a of [463,497])ellipse(ctx,a,161,10,11,'#39383d')
+ ctx.fillStyle='#bcad99';ctx.fillRect(475,156,11,8);ctx.restore()
+ for(let j=0;j<Math.min(3,shell.toString(2).split('1').length-1);j++)ellipse(ctx,385+j*12,174,5,3,'#fff3dc')
+ if(carved)paperBoat(425,167,'#b65336')
+ for(let j=0;j<18;j++)ellipse(ctx,221+sin(t*.4+j)*57,305+(t*6+j*31)%112,.85,.85,'#fffde7a3')
  }
- }
+ if(r===5)ellipse(ctx,320,434,174,132,'#180d1977')
  if(r===8){
- fabric(154,24,96,204,11)
+ ctx.save();ctx.translate(240,82);ctx.rotate(t*PI/30);path(ctx,[[0,4],[0,-24]],'#472922',1.4);ctx.restore()
+
+
  if(tv){
- ctx.save();ctx.translate(333,109);ctx.beginPath();ctx.roundRect(0,0,104,75,9);ctx.clip()
+ ctx.save();ctx.translate(95,292);ctx.scale(.81,.86);ctx.beginPath();ctx.roundRect(0,0,104,75,9);ctx.clip()
  ctx.fillStyle=tv===2?'#639849':'#68abd4';ctx.fillRect(0,0,104,75)
  if(tv===1){
  ellipse(ctx,78,18,12,12,'#ffe266')
@@ -264,47 +301,89 @@ function roomFX(){
  ctx.restore()
  }}
  if(r===9){
- fabric(60,98,142,126,9)
- let k=(t-ball)/1.85
- if(k>=0&&k<1){
- ctx.drawImage(plate,405,313,67,49,505,311,67,49)
- let a=535-173*sin(k*PI),b=335-65*sin(k*PI)
- ellipse(ctx,a,b+19,20,6,'#08231263')
- ctx.save();ctx.translate(a,b-78*Math.abs(sin(k*PI*2)));ctx.rotate(k*PI*4);ctx.beginPath();ctx.arc(0,0,23,0,PI*2);ctx.clip()
- ctx.drawImage(plate,511,312,48,46,-24,-23,48,46);ctx.restore()
- }}
- if(r===10&&carved){
- path(ctx,[[381,128],[381,56]],'#775031',3)
- path(ctx,[[384,60],[384,124],[432,124]],'#f0e6cb')
- path(ctx,[[378,73],[347,121],[378,121]],'#bd4531')
+ let k=clamp((t-ball)/1.85,0,1),a=375-110*sin(k*PI),b=309-36*sin(k*PI)
+ ellipse(ctx,a,b+8,12,4,'#08231263')
+ ctx.save();ctx.translate(a,b-46*Math.abs(sin(k*PI*2)));ctx.rotate(k*PI*4)
+ ellipse(ctx,0,0,9,9,'#eee8cf')
+ for(let j=0;j<5;j++)ellipse(ctx,7*cos(j*1.257),7*sin(j*1.257),2,2,'#312a2a')
+ ellipse(ctx,0,0,3,3,'#312a2a');ctx.restore()
+ // The nearest cypress conceals the path.
+ fg.save();fg.beginPath();fg.moveTo(386,480);fg.lineTo(418,334);fg.lineTo(449,287);fg.lineTo(509,480);fg.clip();fg.drawImage(plate,0,0);fg.restore()
  }
- if(meal){
- ctx.drawImage(interior,interior.width/2+2,interior.height/2+2,interior.width/2-4,interior.height/2-4,0,0,640,480)
- for(let i=0;i<3;i++){let pts=[];for(let j=0;j<28;j++)pts.push([311+i*17+4*sin(t*2+j*.2+i),341-j*1.8]);path(ctx,pts,'#fff4db50',1.9)}
+ if(r===10){
+ paperBoat(306,183,carved?'#be4235':'#ceb289')
+ if(tools)ellipse(ctx,461,192,12,5,'#ba3029')
+ }
+ if(r===9){
+  // A short washing line behind the house, tied to the garden post.
+  path(ctx,[[366,133],[390,140],[401,132]],'#483322',1.25)
+  for(let i=0;i<2;i++){
+   let u=371+16*i,v=136+2*i,w=2*sin(t*2+i)
+   path(ctx,[[u,v],[u+12,v+2],[u+12+w,v+18],[u+w,v+16]],i?'#a94534':'#f7f1d4')
+  }
+ }
+ if(r===11||r===9)for(let i=0;i<12;i++){
+ let a=137+(i*71+t*11)%450,b=145+sin(i*7+t*.73)*94
+ ellipse(ctx,a,b,1.6+.7*sin(t*4+i),1,'#fff7a7ae')
+ }
+ if(r===12||r===13){
+ let a=r===12?432:338,b=r===12?184:287
+ let glow=ctx.createRadialGradient(a,b,2,a,b,61)
+ glow.addColorStop(0,'#ffdb8866');glow.addColorStop(1,'#ffbd5000');ctx.fillStyle=glow;ctx.fillRect(a-61,b-61,122,122)
+ for(let i=0;i<4;i++)ellipse(ctx,a+25*cos(i+t*2),b+20*sin(4*i+t*3),1.6,1,'#ffedaa')
+ }
+ if((night||seenSunset)&&[4,5,8,9,10,11].includes(r)){
+ ctx.fillStyle='#0b174e84';ctx.fillRect(0,0,640,480)
+ let g=ctx.createRadialGradient(330,262,1,330,262,280)
+ g.addColorStop(0,'#ffb74e47');g.addColorStop(1,'#ffb74e00');ctx.fillStyle=g;ctx.fillRect(0,0,640,480)
+ }
+ if(t-fadeAt<1.4){
+ let k=(t-fadeAt)/1.4
+ fg.fillStyle='rgba(9,6,12,'+Math.min(1,2.5*Math.min(k,1-k))+')';fg.fillRect(0,0,640,480)
+ if(k>=.5&&afterFade){let done=afterFade;afterFade=null;done()}
  }
 }
 function extraRoutes(){
  if(r===8){
- point('Kitchen ↓',286,450,287,462,()=>enter(5,366,425))
- point('TV',385,148,341,365,television,95)
- point('Window',104,108,186,341,windowLatch,78)
- point('Sofa',556,322,478,402,()=>say('Mia','The best seat in the house.',[['Watch TV',television],['Get up']]),82)
- point('Garden ›',575,435,470,444,()=>enter(9,321,429))
+ point('Kitchen',311,287,334,398,()=>enter(5,115,421),73)
+ point('TV',138,325,330,441,television,74)
+ point('Lucy',224,392,313,452,()=>say('Lucy',breakfast?(jam?'You like jam. I like it too!':'No jam for Mia. I remember!'):'Let’s watch TV!',[['Watch TV',television],['Bye!']]),51)
+ point('Garden ›',578,334,520,407,()=>enter(9,248,282),75)
+ point('Upstairs ↓',426,451,427,461,()=>enter(4,226,411))
  }else if(r===9){
- point('Kitchen ↓',320,451,321,465,()=>enter(5,93,362))
- point('Shed',378,155,370,253,()=>{remember('I visited the shed.');enter(10,205,415)},91)
- point('Football',532,335,481,359,()=>{ball=t;tone(164,49,.15);tone(115,49,.13,.03,.92)},59)
- point('Washing',141,159,216,295,()=>{note(breeze?'One red sock. Where’s the other?':'Still damp…')},75)
- point('Lane ›',580,415,551,420,()=>enter(0,235,372))
+ point('Kitchen',209,228,256,280,()=>enter(5,108,324),70)
+ point('Shed',598,147,490,241,()=>{remember('I visited the shed.');enter(10,164,404)},79)
+ point('Washing',380,143,380,234,()=>note('A red sock. Where’s the other one?'),34)
+ point('Football',375,308,344,316,()=>{ball=t;tone(164,49,.15);tone(115,49,.13,.03,.92)},38)
+ point('Drive ›',571,414,548,398,()=>enter(11,297,420),76)
+ point('Sitting room',131,312,227,310,()=>enter(8,501,412),56)
+ point('Doorstep',306,186,305,242,()=>{
+  if(seenSunset)return enter(12,320,390)
+  say('Lucy','Come back tonight!',[['Stay until dusk',()=>{seenSunset=true;enter(12,320,390)}],['Later']])
+ },40)
  }else if(r===10){
- point('Garden',72,284,118,363,()=>enter(9,351,288),95)
- point('Boat',378,129,364,311,()=>{if(carved)return say('Mia','Uncle Kit made it. I painted the sails!')
- if(!tools)return say('Uncle Kit','Pass the red paint, please. It’s in my toolbox.')
- carved=true;storeDay();chime([392,523,659]);note('A red sail! One for my windowsill, too.')},75)
- point('Toolbox',478,287,400,360,()=>{tools=true;storeDay();tone(275,102,.21);note('A tin of red paint!')},49)
- point('Rods',554,188,442,382,()=>say('Uncle Kit','Crabbing? Try the blue box on the pier.'),60)
- point('Garden ↓',261,448,261,467,()=>enter(9,356,305))
- }}
+ point('Garden',92,239,119,349,()=>enter(9,488,231),89)
+ point('Boat',306,169,307,323,()=>{if(carved)return say('Mia','Tom helped me paint the sail!')
+ if(!tools)return say('Tom','Red paint, please! Look in the toolbox.')
+ carved=true;remember('I painted a red sail.');chime([392,523,659]);note('A red sail! One for my windowsill, too.')},67)
+ point('Toolbox',543,187,423,340,()=>{tools=true;storeDay();tone(275,102,.21);note('A tin of red paint!')},64)
+ point('Tom',459,274,390,401,()=>say('Tom',carved?'Let’s race! See you at the pier.':'Can you help me paint my boat?'),58)
+ point('Garden ↓',261,448,261,467,()=>enter(9,474,257))
+ }else if(r===11){
+ point('Lane',321,123,304,200,()=>enter(0,235,372),83)
+ if(!seenSunset&&!tea)point('Tom',295,224,304,302,()=>say('Tom',carved?'Ready for the race?':'The shed is in the garden. Follow the path!'),40)
+ point('Car',410,254,310,278,()=>{tone(324,324,.23);tone(388,388,.21);say('Mia','Uncle Kit’s green car. It smells of the sea.')},78)
+ point('Garden ↓',290,445,292,458,()=>enter(9,541,393),78)
+ }else if(r===12){
+ point('Swing',531,384,367,403,()=>enter(13,320,390),78)
+ point('Inside',432,267,390,372,()=>enter(8,485,416),74)
+ point('Lucy',259,297,320,390,()=>say('Lucy','Look! A moth!',[['Where?',()=>say('Lucy','By the light!')],['I see it!']]),70)
+ }else if(r===13){
+ point('Doorstep',304,277,320,390,()=>enter(12,320,390),65)
+ point('Push off',454,409,320,390,()=>{swung=t;tone(205,144,.42);remember('I went on the swing.')},84)
+ }
+}
+
 function windowLatch(){breeze=!breeze;tone(240,112,.15);storeDay();note(breeze?'A warm sea breeze…':'I shut the window.')}
 
 function charlie(){
@@ -359,20 +438,21 @@ function point(name,a,b,u,v,fn,rad=43){points.push({name,a,b,u,v,fn,rad})}
 function routes(){
  points=[]
  if(r===4){
- point('Kitchen ↓',319,451,318,465,()=>enter(5,272,416))
- point('Cassette',84,211,229,361,()=>{chime([440,554,659,740,659,554,494,440],.24);note('Side A · Summer ’97')},85)
- point('Diary',162,242,246,362,diary,41)
- point('Teddy',598,204,458,333,()=>say('Mia','His name is Marmalade. He came on the train with me.'),54)
- point('Jump',536,326,460,383,bed,88)
- point('Look',326,113,303,316,windowLatch,84)
+ point('Kitchen ↓',198,448,202,455,()=>enter(5,123,413),66)
+ point('Cassette',489,140,307,323,()=>{chime([440,554,659,740,659,554,494,440],.24);note('Side A · Summer ’97')},47)
+ point('Diary',395,203,291,326,diary,55)
+ point('Teddy',582,322,241,382,()=>say('Mia','His name is Marmalade. He came on the train with me.'),39)
+ point('Jump',459,391,241,382,bed,136)
+ point('Window',180,124,187,344,windowLatch,123)
  }else if(r===5){
- point('Upstairs ↓',277,454,268,462,()=>enter(4,319,395))
- point('Garden',77,226,81,332,()=>enter(9,327,439),117)
- point('Sitting room ›',514,445,412,434,()=>enter(8,295,421),57)
- point('Lane',72,387,71,392,()=>enter(0,233,373),38)
- point('Sit down',551,353,421,368,sitDown,81)
- point('Breakfast',330,185,301,343,kitchen,63)
- point('Kettle',547,127,388,333,()=>{tone(820,1840,1.6);note('Time for a cuppa!')},65)
+ point('Upstairs ↓',104,449,112,452,()=>enter(4,211,399),46)
+ point('Garden',78,213,111,309,()=>enter(9,252,286),84)
+ point('Sitting room',407,144,158,288,()=>enter(8,352,404),55)
+ point('Lane',53,360,82,362,()=>enter(11,285,417),39)
+ point(tea||seenSunset?'Tea':breakfast?'Sit down':'Breakfast',321,315,143,352,sitDown,146)
+ point('Stove',239,188,78,300,()=>{tone(820,1840,1.6);note('Time for a cuppa!')},45)
+
+
  }else if(r===6){
  point('Cove ↓',502,446,515,470,()=>enter(3,413,345))
  point('Sunset',437,206,438,218,()=>say('Gorse Point','Stay for sunset?',[['Yes',()=>{seenSunset=true;remember('I saw the sunset.');enter(7,trail(346),346)}],['Later']],true),70)
@@ -382,7 +462,7 @@ function routes(){
  }else if(r>=8){extraRoutes()
  }else if(!r){
  point('Harbour ›',535,222,535,241,()=>enter(1,115,431),66)
- point('Blue door',195,239,238,350,()=>enter(5,134,372),57)
+ point('Drive',195,239,238,350,()=>enter(11,311,205),57)
  point('Postcard',140,219,185,380,postbox,32)
  point('Bell',310,276,318,358,()=>{chime([1260,1650],.12);note('My bike’s got a flat tyre!')},41)
  if(!caught)point('Catch',381,302,395,354,cast,41)
@@ -411,9 +491,21 @@ function routes(){
 }
 function enter(n,a,b){
  r=n;x=a;y=b;dest=null;keys={};help=false;line=null;foot=[];rings=[];stones=[];nearby=null
- let img=n>=8?interior:n>=4?home:pic,w=img.width/2,h=img.height/2
- still.drawImage(img,n%2*w+2,Math.floor(n%4/2)*h+2,w-4,h-4,0,0,640,480)
- routes();note(names[r]);showUntil=n>=4?t+3:0;if(started)storeDay()
+ const shot={
+  4:[interior,725,0,723,543],5:[interior,0,0,724,543],
+  8:[interior,0,543,724,543],11:[interior,724,543,724,543],
+  9:[garden,0,0,750,543],12:[garden,750,0,698,543],
+  13:[garden,0,543,723,543],10:[garden,724,543,724,543]
+ }[n]
+ if(shot){
+  const [img,u,v,w,h]=shot
+  still.drawImage(img,u+3,v+3,w-6,h-6,0,0,640,480)
+  ;[x,y]=bounds(a,b)
+ }else{
+  let img=n>=4?home:pic,w=img.width/2,h=img.height/2
+  still.drawImage(img,n%2*w+2,Math.floor(n%4/2)*h+2,w-4,h-4,0,0,640,480)
+ }
+ routes();note(names[r]);showUntil=n>=12?Infinity:n>=4?t+3:0;if(started)storeDay()
  if(r===1)note('Willow Bay Regatta',2)
  if(r===1)chime([392,494,587,494],.47);if(r===7)chime([392,330,262],.7)
 }
@@ -430,24 +522,32 @@ function bounds(a,b){
  let left=b<282?518-(b-228)*1.52:b<345?436-(b-282)*3.1:b<400?240-(b-345)*4:22
  return [clamp(a,left,Math.min(590,555+(b-228)*.7)),b]
  }
- if(r===4)return [clamp(a,216,465),clamp(b,314,469)]
- if(r===5)return [clamp(a,56,427),clamp(b,328,467)]
- if(r===8)return [clamp(a,175,482),clamp(b,328,467)]
- if(r===9)return [clamp(a,200,558),clamp(b,245,470)]
- if(r===10)return [clamp(a,85,444),clamp(b,306,479)]
+ if(r===4)return [clamp(a,130,b>370?243:309),clamp(b,335,469)]
+ if(r===5)return [clamp(a,64,160),clamp(b,289,467)]
+ if(r===8)return [clamp(a,265,531),clamp(b,395,467)]
+ if(r===9)return [clamp(a,224,550),clamp(b,227,452)]
+ if(r===10)return [clamp(a,107,437),clamp(b,321,479)]
+ if(r===11)return [clamp(a,246,329),clamp(b,187,461)]
+ if(r>=12)return [320,390]
  if(r>=6){b=clamp(b,218,470);return [trail(b),b]}
  if(r===1)return [clamp(a,9,631),clamp(b,397,471)]
  if(r===2){b=clamp(b,82,473);return [clamp(a,Math.max(10,540-1.28*b),603-.63*b),b]}
  return [clamp(a,101,630),clamp(b,227,469)]
 }
-function go(a,b,fn){let [u,v]=bounds(a,b);dest={u,v,fn};keys={};help=false;showUntil=0}
+function go(a,b,fn){let [u,v]=bounds(a,b)
+ if(r===4&&((x>243&&v>370)||(y>370&&u>243))){
+  dest={u:226,v:353,fn:()=>go(u,v,fn)}
+ }else dest={u,v,fn};keys={};help=false;showUntil=0}
 function approach(p){
+ if(!panel.hidden||afterFade)return
+ if(r>=12)return p.fn()
  if(r===0&&p.name==='Harbour ›'&&x<432)go(490,329,()=>go(p.u,p.v,p.fn))
  else go(p.u,p.v,p.fn)
 }
 function act(){
  if(race)return push(race.x-20,360)
  if(line)return pull()
+ if(r>=12)return approach(points[r===13?1:2])
  if(nearby)return approach(nearby)
  if(!r&&!caught)return cast()
  if(r===3)return throwStone()
@@ -455,14 +555,15 @@ function act(){
 }
 prompt.onclick=act
 main.onpointerdown=e=>{
- if(!desk.hidden||t-jumping<2.52||!started||!panel.hidden||e.target.closest('button'))return
+ if(afterFade||!desk.hidden||t-jumping<2.52||!started||!panel.hidden||e.target.closest('button'))return
  sound()
  if(line)return pull()
  let rect=main.getBoundingClientRect(),a=(e.clientX-rect.x)*640/rect.width,b=(e.clientY-rect.y)*480/rect.height
  if(race)return push(a,b)
- if(r===4&&b>411)return approach(points[0])
- if(r===5&&b>439&&a<442)return approach(points[0])
- if(r===9&&b>433&&a<430)return approach(points[0])
+ if(r===5&&a>151&&a<528&&b>243)return approach(points[4])
+ if(r===4&&b>417&&a<278)return approach(points[0])
+ if(r===5&&b>432&&a<151)return approach(points[0])
+ if(r===13&&(a>351||b>332))return approach(points[1])
  if(r===6&&b<255)return approach(points[1])
  if(r===7&&b>360)return approach(points[0])
  if(!r&&!caught&&hypot(a-bug()[0],b-bug()[1])<44)return approach(points.at(-1))
@@ -477,18 +578,18 @@ main.onpointerdown=e=>{
  go(a,b)
 }
 onkeydown=e=>{
- if(e.key==='Escape'&&!desk.hidden)return shut();if(!desk.hidden||t-jumping<2.52||!started||!panel.hidden||e.repeat)return
+ if(e.key==='Escape'&&!desk.hidden)return shut();if(afterFade||!desk.hidden||t-jumping<2.52||!started||!panel.hidden||e.repeat)return
  sound()
  if(e.key==='Escape'||e.key==='?')return notebook()
  if(e.key.toLowerCase()==='h')return help=!help
- if(e.key===' '){e.preventDefault();return act()}
+ if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();return act()}
  if(line)return
  keys[e.key]=true;dest=null;showUntil=0;help=false
 }
 onkeyup=e=>delete keys[e.key];onblur=()=>keys={}
 function move(dt){
  moving=false
- if(!desk.hidden||t-jumping<2.52||!started||!panel.hidden||line||race)return
+ if(afterFade||!desk.hidden||t-jumping<2.52||!started||!panel.hidden||line||race)return
  let a=+!!keys.ArrowRight-!!keys.ArrowLeft,b=+!!keys.ArrowDown-!!keys.ArrowUp
  if(dest){a=dest.u-x;b=dest.v-y}
  if((r===6||r===7)&&dest&&Math.abs(b)<3){let fn=dest.fn;dest=null;fn?.();return}
@@ -509,12 +610,11 @@ function move(dt){
  if(r===3)foot.push({a:x+dy*(foot.length%2?5:-5),b:y,t,rot:Math.atan2(-dx,dy)})
  }
  if(!dest){
- if(r===8&&y>466)enter(5,360,432)
- else if(r===9&&y>466)enter(5,96,365)
- else if(r===10&&y>470)enter(9,351,291)
- else if(r===4&&y>=468)enter(5,267,410)
- else if(r===5&&y>=466)enter(4,309,400)
- else if(r===5&&x<=57)enter(9,321,420)
+ if(r===8&&y>466)enter(4,213,407)
+ else if(r===11&&y>460)enter(9,538,387)
+ else if(r===10&&y>470)enter(9,480,244)
+ else if(r===4&&y>=468)enter(5,118,411)
+ else if(r===5&&y>=466)enter(4,205,400)
  else if(r===6&&y<221)points[1].fn()
  else if(r===6&&y>467)enter(3,420,355)
  else if(r===7&&y>467)enter(5,121,370)
@@ -658,7 +758,7 @@ function critter(){
 }
 function frame(ms){
  let dt=Math.min(.06,(ms-last)/1000);last=ms;t+=dt
- if(wind)wind.gain.value=mute?0:[.011,.034,.043,.054,.005,.006,.021,.012,.004,.023,.008][r]*(1+.42*sin(t*1.19))
+ if(wind)wind.gain.value=mute?0:[.011,.034,.043,.054,.005,.006,.021,.012,.004,.023,.008,.015,.008,.012][r]*(1+.42*sin(t*1.19))
  if(started&&t>bird){bird=t+7+5*Math.random();tone(r?1250:2100,r?760:2980,r?.6:.17,.012);if(!r)tone(2540,1680,.22,.01,.2)}
  move(dt)
  ctx.drawImage(plate,0,0);fg.clearRect(0,0,640,480)
@@ -673,24 +773,25 @@ function frame(ms){
  const onto=clamp(Math.min(age,2.52-age)/.315,0,1)
  const phase=clamp((age-.315)/.63,0,3)%1
  const jump=jumpingNow?4*phase*(1-phase)+1.6*onto*(1-onto):0
- draw({x:(x+(536-x)*onto)/6.4,y:(y+(316-y)*onto)/4.8,jump,jumpingNow,dx,dy,walk:moving,time:t,swing:elapsed<.6?sin(elapsed*5.23):0,net:r===0&&elapsed<.8,portrait:look,boy:r===1?[65,87]:null,pitch:[.14,.115,1.06,.72,.51,.45,.065,.08,.43,.32,.47][r],size:[.171,.139,.083,.105,.157,.157,.14,.18,.156,.15,.155][r],warm:r===7})
+ draw({house:{r,meal,cleared:(tea||seenSunset)?ate:breakfast,tea:tea||seenSunset,jam,speaker:panel.hidden?'':panel.querySelector('b')?.textContent,travel:sin(t*2.1)*(.38+.62*Math.exp(-Math.max(0,t-swung)*.26))},x:(x+(451-x)*onto)/6.4,y:(y+(418-y)*onto)/4.8,jump,jumpingNow,dx,dy,walk:moving,time:t,swing:elapsed<.6?sin(elapsed*5.23):0,net:r===0&&elapsed<.8,portrait:look,boy:r===1?[65,87]:null,pitch:[.14,.115,1.06,.72,.72,.45,.065,.08,.175,.72,.48,.58,.17,.13][r],size:[.171,.139,.083,.105,.148,.15,.14,.18,.198,.048,.15,.088,.15,.15][r],warm:r===7||r>=12||seenSunset&&r>=4})
  nearby=points.filter(p=>hypot(p.u-x,p.v-y)<(p.name==='Crab line'?85:47)).sort((a,b)=>hypot(a.u-x,a.v-y)-hypot(b.u-x,b.v-y))[0]
  tips.hidden=!desk.hidden||jumpingNow||!!race||!panel.hidden||!!line||moving||!(help||showUntil>t)
- prompt.hidden=!desk.hidden||jumpingNow||!!race||!panel.hidden||!tips.hidden||moving||(!nearby&&!line)||(!line&&nearby&&/[‹›↓]/.test(nearby.name))
+ prompt.hidden=r>=12||!desk.hidden||jumpingNow||!!race||!panel.hidden||!tips.hidden||moving||(!nearby&&!line)||(!line&&nearby&&/[‹›↓]/.test(nearby.name))
  let q=line?'Pull line':nearby?.name||''
  if(prompt.textContent!==q)prompt.textContent=q
  $('label').style.opacity=t<labelUntil&&panel.hidden?1:0
  requestAnimationFrame(frame)
 }
-Promise.all([pic,home,interior].map((img,i)=>new Promise(ok=>{img.onload=ok}))).then(()=>{
+Promise.all([pic,home,interior,garden].map((img,i)=>new Promise(ok=>{img.onload=ok}))).then(()=>{
  enter(6,470,421);requestAnimationFrame(frame)
  $('cover').hidden=false;$('book').hidden=true;$('kid').hidden=true;labelUntil=0; document.getElementById('label').textContent=''
  if(restore())$('begin').textContent='Continue summer　›'
  $('begin').onclick=()=>{
- $('cover').hidden=true;$('kid').hidden=false;started=true;sound();enter(4,319,391);chime([392,494,587,784])
+ $('cover').hidden=true;$('kid').hidden=false;started=true;sound();enter(4,201,392);chime([392,494,587,784])
  say('Friday, 1 August 1997','It’s regatta day! Charlie’s down by the boats.\n\nTap to walk or use the arrows. Try the bed or the blue book by the radio. Tap ? for help.',[['Get up',()=>{showUntil=t+4}]],true)
  }
 })
+garden.src=yard
 interior.src=rooms
 home.src=inland
 pic.src=art

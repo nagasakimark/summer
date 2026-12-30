@@ -1,3 +1,4 @@
+import {family} from './family.js'
 import * as T from 'three'
 const V=T.Vector3
 export function model(canvas){
@@ -17,8 +18,8 @@ export function model(canvas){
   let m=mesh(g,new T.SphereGeometry(1,n,10),color,x,y,z);m.scale.set(a,b,d);return m
  }
  function tube(g,col,x,y,z,a,b,h){return mesh(g,new T.CylinderGeometry(a,b,h,12),col,x,y,z)}
- function child(boy){
-  let root=group(scene),body=group(root),head=group(body,0,1.52),skin=boy?0xdb986d:0xffbd91,hair=boy?0x392021:0x913c22,shirt=boy?0x203957:0xe52f22
+ function child(boy,id=0){
+  let root=group(scene),body=group(root),head=group(body,0,1.52),skin=boy?0xdb986d:0xffbd91,hair=[0x913c22,0x58331a,0x7c3818,0x482720,0x47332c][id],shirt=id?[0,0x254367,0xf8a823,0x317363,0x486598][id]:boy?0x203957:0xe52f22
   const shade=ball(root,0x241c33,0,.012,0,.37,.009,.24)
   shade.material.transparent=true;shade.material.opacity=.34
   ball(head,skin,0,0,0,.413,.405,.394,20)
@@ -28,6 +29,11 @@ export function model(canvas){
    let a=i*.42;let lock=ball(head,hair,Math.sin(a)*.357,.243-Math.abs(i)*.018,Math.cos(a)*.33,.14,boy?.137:.151,.093,9)
    lock.rotation.y=a;lock.rotation.z=.2
   }
+  if(id===2)for(let k of [-1,1]){
+   ball(head,0xca2629,k*.41,.06,-.1,.097);ball(head,hair,k*.5,-.03,-.12,.126,.19,.13)
+  }
+  if(id===3)ball(head,hair,0,.29,-.41,.236)
+  if(id===4)for(let k of [-1,1])mesh(head,new T.TorusGeometry(.092,.012,6,14),0x302525,.136*k,-.04,.396)
   let legs=[],arms=[],eyes=[]
   for(let k of [-1,1]){
    ball(head,skin,k*.415,-.048,.014,.092,.111,.071)
@@ -50,7 +56,7 @@ export function model(canvas){
   const mouth=ball(head,0x742d29,0,-.18,.35,.062,.026,.016)
   tube(body,skin,0,1.119,0,.109,.108,.16)
   tube(body,shirt,0,.827,0,.191,.239,.49)
-  if(boy)for(let i=0;i<4;i++)tube(body,0xfff6e2,0,.638+i*.11,0,.233-i*.011,.238-i*.011,.049)
+  if(id===1||boy&&!id)for(let i=0;i<4;i++)tube(body,0xfff6e2,0,.638+i*.11,0,.233-i*.011,.238-i*.011,.049)
   tube(body,0xffdf99,0,1.074,0,.154,.159,.027)
   let net=group(arms[1],0,-.43,0);net.rotation.x=-.14;net.rotation.z=-.67
   tube(net,0xbb844d,0,.5,0,.014,.017,1.3)
@@ -79,7 +85,8 @@ export function model(canvas){
   g.mouth.scale.y=chat?.04+.028*Math.sin(t*19):.019
   g.net.visible=net
  }
- return function({x,y,dx,dy,walk,time,swing,net,boy,portrait,pitch,size,warm,jump,jumpingNow}){
+ const household=family({scene,group,mesh,ball,tube,child,draw})
+ return function({house={},x,y,dx,dy,walk,time,swing,net,boy,portrait,pitch,size,warm,jump,jumpingNow}){
   cam.rotation.x=-pitch;cam.updateMatrixWorld()
   sun.color.set(warm?0xffaa69:0xfff3de);sky.intensity=warm?1.04:1.76
   kid.root.visible=!portrait;friend.root.visible=!!boy||portrait
@@ -92,6 +99,7 @@ export function model(canvas){
    if(jumpingNow){kid.body.position.y=jump*.98;kid.legs[0].rotation.x=jump*.55;kid.legs[1].rotation.x=-jump*.5;kid.arms[0].rotation.z=-.2-jump*1.95;kid.arms[1].rotation.z=.2+jump*1.95;kid.shade.material.opacity=.34-jump*.21}else{kid.arms[0].rotation.z=-.18;kid.arms[1].rotation.z=.18;kid.shade.material.opacity=.34}
    if(boy)draw(friend,...boy,size*1.09,-.58,false,time+1,0,false,false)
   }
+  household(house,time,kid)
   renderer.render(scene,cam)
  }
 }

@@ -1,6 +1,12 @@
 import * as T from 'three'
 import {makeCast} from '../model.js'
 import {family} from '../family.js'
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import paint from './paint.png'
+async function start(){
+const sheet=new Image()
+sheet.src=paint
+await sheet.decode()
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
 $('err').textContent='This study needs WebGL 2. Open it in a browser with hardware acceleration enabled.'
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -33,44 +39,29 @@ function texture(n,paint){
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
  return map
 }
-function grain(p,n,intensity){
- const d=p.getImageData(0,0,n,n)
- for(let j=0;j<d.data.length;j+=4){
-  const v=(rnd()-.5)*intensity
-  for(let k=0;k<3;k++)d.data[j+k]+=v
- }
- p.putImageData(d,0,0)
+// Sample the nine painted swatches inside their borders, without neighbouring bleed.
+function swatch(i){
+ const size=sheet.width/3
+ const map=texture(384,(p,n)=>p.drawImage(sheet,(i%3)*size+2,Math.floor(i/3)*size+2,size-4,size-4,0,0,n,n))
+ map.wrapS=map.wrapT=T.MirroredRepeatWrapping
+ return map
 }
+const [plaster,woodgrain,painted, paper,clothMap,tiles,splash,seascape,carpet]=Array.from({length:9},(_,i)=>swatch(i))
+tiles.repeat.set(2.5,2.5)
+carpet.repeat.set(2,2)
+clothMap.repeat.set(.8,1.72)
+clothMap.wrapS=clothMap.wrapT=T.RepeatWrapping
+
 const cornish=texture(128,p=>{
  p.fillStyle='#fff7d7';p.fillRect(0,0,128,128)
  for(let j=0;j<5;j++){p.fillStyle='#467ea2';p.fillRect(0,j*26+4,128,11)}
- wash(p,128,140,13,2)
+
 })
-const plaster=texture(128,(p,n)=>{
- p.fillStyle='#f6efdc';p.fillRect(0,0,n,n)
- for(let i=0;i<670;i++){p.fillStyle=rnd()<.5?'#a8815710':'#fffefb45';p.fillRect(rnd()*n,rnd()*n,rnd()*14,3+rnd()*9)}
- wash(p,n,320,12,5);grain(p,n,8)
-})
-const woodgrain=texture(128,(p,n)=>{
- p.fillStyle='#fff3dc';p.fillRect(0,0,n,n)
- for(let i=0;i<200;i++){p.fillStyle='#54251015';p.fillRect(rnd()*n,rnd()*n,10+rnd()*68,rnd()*2)}
- wash(p,n,120,31,2);grain(p,n,9)
-})
-const tiles=texture(512,(p,n)=>{
- p.fillStyle='#80543f';p.fillRect(0,0,n,n)
- for(let i=0;i<8;i++)for(let j=0;j<8;j++){
-  p.fillStyle=['#b36a4c','#aa6041','#af6446','#9e583f','#ad6041'][Math.floor(rnd()*5)]
-  p.fillRect(i*64+1,j*64+1,62,62)
-  p.fillStyle='#fff0b21f';p.fillRect(i*64+2,j*64+2,61,2)
- }
- wash(p,n,2600,20,6);grain(p,n,13)
-})
-tiles.repeat.set(2,2)
-const carpet=texture(128,(p,n)=>{p.fillStyle='#a39965';p.fillRect(0,0,n,n);grain(p,n,32)})
-carpet.repeat.set(5,5)
+
 function mat(color,map=null){return new T.MeshLambertMaterial({color,map})}
-const cream=mat(0xfff0cf,plaster),oak=mat(0x91613e,woodgrain),walnut=mat(0x58321f,woodgrain)
-const sage=mat(0x819985,woodgrain),green=mat(0x4b6b5d),ivory=mat(0xfff4d3),iron=mat(0x322e2b),gold=mat(0xe6ad47)
+const cream=mat(0xfffaff,plaster),oak=mat(0xbac4cf,woodgrain),walnut=mat(0x886b63,woodgrain)
+const sage=mat(0xc4e1df,painted),green=mat(0x819ea1,painted),ivory=mat(0xfff4d3),iron=mat(0x322e2b),gold=mat(0xe6ad47)
+
 const cube=new T.BoxGeometry(),mats=new Map()
 function obj(geo,m,x,y,z,parent=scene){
  if(typeof m==='number'){if(!mats.has(m))mats.set(m,mat(m));m=mats.get(m)}
@@ -78,6 +69,16 @@ function obj(geo,m,x,y,z,parent=scene){
 }
 function box(m,x,y,z,w,h,d,parent){
  const q=obj(cube,m,x,y,z,parent);q.scale.set(w,h,d);return q
+}
+// Round the exposed edges in world units before baking corner shade.
+function soft(m,x,y,z,w,h,d,r=.065,parent){
+ const q=box(m,x,y,z,w,h,d,parent)
+ q.userData.radius=Math.min(r,w*.49,h*.49,d*.49)
+ return q
+}
+function round(q){
+ const {x,y,z}=q.scale
+ return new RoundedBoxGeometry(x,y,z,2,q.userData.radius).scale(1/x,1/y,1/z)
 }
 function cyl(m,x,y,z,r,h,top=r){
  return obj(new T.CylinderGeometry(top,r,h,16),m,x,y,z)
@@ -120,26 +121,33 @@ for(let j=0;j<4;j++)box(green,0,2.8,.06+j*.755,.123,1.72,.102,door)
 box(green,0,2.83,1.2,.1,.065,2.36,door)
 box(gold,.13,1.75,2.19,.13,.12,.14,door)
 box(oak,-4.8,.038,.86,.32,.077,2.48)
-// Aga, inset breast, enamel hotplates, stovepipe.
+// Range cooker, inset breast, enamel hotplates, stovepipe.
 wall(-1.45,2.38,-2.87,3.42,4.76,.35)
 for(let x of [-3.04,.14])wall(x,1.91,-2.56,.31,3.82,.96)
 wall(-1.45,4.21,-2.56,3.5,1.18,.96)
-box(oak,-1.45,3.57,-2.01,3.83,.24,.5)
+soft(oak,-1.45,3.57,-2.01,3.83,.24,.5)
 box(0x78604a,-1.45,1.65,-2.62,3.04,3.28,.16)
 box(iron,-1.45,.12,-2.03,2.8,.24,1.44)
-box(0xefd7a0,-1.45,.94,-2.03,2.72,1.55,1.4)
-box(iron,-1.45,1.75,-2.03,2.88,.12,1.52)
+soft(0xefd7a0,-1.45,.94,-2.03,2.72,1.55,1.4)
+soft(iron,-1.45,1.75,-2.03,2.88,.12,1.52)
 cyl(iron,-1.47,2.67,-2.41,.14,1.78)
 for(let x of [-2.14,-.77]){
  cyl(iron,x,1.84,-1.99,.52,.095)
  cyl(0x887f6e,x,1.912,-1.99,.48,.069,.42)
- for(let y of [.55,1.21]){
-  box(0xbb9561,x,y,-1.32,1.21,.609,.065)
-  box(0xf5dfae,x,y,-1.277,1.16,.56,.08)
-  box(iron,x+.31,y+.13,-1.2,.37,.064,.085)
- }
 }
-box(0xb9aea1,-1.45,1.63,-1.16,2.73,.049,.067)
+// One enamel cooker under both rings. Deep oven glass, shelf, controls and rail.
+soft(iron,-1.45,1.488,-1.275,2.64,.346,.142)
+for(let x of [-2.45,-2.13,-.77,-.45]){
+ disk(ivory,x,1.49,-1.154,.111,.12)
+ box(iron,x,1.55,-1.086,.019,.065,.012)
+}
+soft(0x17181a,-1.45,.773,-1.247,2.51,1.107,.164,.08)
+soft(0x494042,-1.45,.711,-1.15,2.19,.73,.049)
+soft(0x261f23,-1.45,.694,-1.116,2.04,.592,.04)
+for(let y of [.54,.78])box(0x635653,-1.45,y,-1.09,1.88,.024,.014)
+for(let x of [-2.52,-.38])disk(iron,x,1.197,-1.093,.082,.22)
+cyl(0xd5c5a8,-1.45,1.197,-.986,.054,2.29).rotation.z=PI/2
+
 shade(-1.45,-1.28,4,1)
 function kettle(x,y,z){
  blob(0xc33826,x,y+.24,z,.324,.266,.312)
@@ -162,25 +170,25 @@ for(let x of [1.18,3.27]){
 box(walnut,2.22,3.81,-.895,2.34,.21,.22)
 wall(2.22,4.31,-1.9,2.34,1.02,2.14)
 // East dresser with inset panels and a Belfast sink.
-box(green,4.07,.87,2.6,1.45,1.74,7.83)
-box(oak,4.03,1.76,2.6,1.64,.15,7.9)
+soft(green,4.07,.87,2.6,1.45,1.74,7.83)
+soft(oak,4.03,1.76,2.6,1.64,.15,7.9)
 for(let j=0;j<6;j++){
  const z=-.61+j*1.29
- box(sage,3.319,.93,z,.09,1.49,1.22)
- box(0x6c8779,3.26,.93,z,.05,1.17,.94)
+ soft(sage,3.319,.93,z,.09,1.49,1.22)
+ soft(0x6c8779,3.26,.93,z,.05,1.17,.94)
  blob(gold,3.194,1.423,z+.4,.057)
  shade(3.34,z,.84,2)
 }
-box(ivory,3.91,1.61,3.11,1.79,.71,1.87)
+soft(ivory,3.91,1.61,3.11,1.79,.71,1.87)
 box(0x978973,3.91,1.977,3.11,1.48,.036,1.61)
 obj(new T.TorusGeometry(.214,.043,6,16,PI),0xab8a58,4.37,2.23,3.1)
 cyl(0xab8a58,4.585,2.1,3.1,.045,.3)
-for(let z of [-1.16,1.73])box(sage,4.34,3.12,z,.91,2.36,.115)
-for(let y of [2.33,3.18,4.26])box(green,4.34,y,.29,.93,.135,3.05)
+for(let z of [-1.16,1.73])soft(sage,4.34,3.12,z,.91,2.36,.115)
+for(let y of [2.33,3.18,4.26])soft(green,4.34,y,.29,.93,.135,3.05)
 for(let i=0;i<4;i++){
  let z=-.8+i*.68
- cyl(i%2?0x809db4:ivory,4.24,2.64,z,.2,.48,.226)
- cyl(0x294f73,4.24,2.82,z,.226,.044)
+ if(i<3)cyl(i%2?0x809db4:ivory,4.24,2.64,z,.2,.48,.226)
+ if(i<3)cyl(0x294f73,4.24,2.82,z,.226,.044)
  cyl(mat(0xffffff,cornish),4.25,3.461,z,.14,.43,.282)
 }
 
@@ -206,8 +214,8 @@ box(walnut,5.01,.157,6.79,1.86,.315,.077)
 box(walnut,-.955,.157,10.34,.091,.315,7.32)
 // Living room. A pine television cabinet and the clock above the picture rail.
 const tv=new T.Group();scene.add(tv);tv.position.set(.12,0,8.05);tv.rotation.y=.43
-function cabinet(m,x,y,z,w,h,d){return box(m,x,y,z,w,h,d,tv)}
-cabinet(walnut,0,.18,0,2.12,.29,1.24)
+function cabinet(m,x,y,z,w,h,d){return soft(m,x,y,z,w,h,d,h<.12?.018:.075,tv)}
+cabinet(walnut,0,.16,0,2.12,.32,1.24)
 cabinet(0x3e3f47,0,.91,0,2.06,1.37,1.21)
 cabinet(0x3e3f47,0,1.62,0,2.21,.116,1.36)
 cabinet(iron,0,.946,.62,1.89,1.18,.068)
@@ -229,23 +237,29 @@ function disk(m,x,y,z,r,d){
 }
 disk(walnut,-.239,3.12,6.835,.51,.19)
 obj(new T.CircleGeometry(.44,32),mat(0xffffff,face),-.239,3.12,6.94)
-box(oak,5.02,1.065,7.34,1.54,2.13,1.019)
-box(walnut,5.02,2.187,7.34,1.68,.117,1.155)
+soft(oak,5.02,1.065,7.34,1.54,2.13,1.019)
+soft(walnut,5.02,2.187,7.34,1.68,.117,1.155)
 for(let y of [.47,1.14,1.8]){
- box(walnut,5.02,y,7.854,1.45,.61,.06)
- box(oak,5.02,y,7.907,1.36,.538,.066)
+ soft(walnut,5.02,y,7.854,1.45,.61,.06)
+ soft(oak,5.02,y,7.907,1.36,.538,.066)
  blob(gold,5.02,y,7.99,.062)
 }
-function vase(x,y,z){
+function vase(x,y,z,size=1){
+ const start=scene.children.length
  cyl(0x356b87,x,y+.22,z,.19,.44,.269)
  for(let j=0;j<9;j++){
   let a=j*2.4,dx=.34*sin(a),dz=.24*cos(a)
   blob(0x557436,x+dx,y+.478,z+dz,.14,.06,.14)
   blob([0xd56267,0xe5959c,0xca4045][j%3],x+dx*.77,y+.604+.096*sin(2*j),z+dz,.137)
  }
+ const blooms=scene.children.slice(start)
+ const group=new T.Group();scene.add(group);group.position.set(x,y,z)
+ for(const q of blooms){q.position.sub(group.position);group.add(q)}
+ group.scale.setScalar(size)
 }
-vase(5,2.246,7.32)
-vase(3.954,1.838,1.33)
+vase(5,2.246,7.32,.88)
+// The flowers sit between the end of the shelves and the sink.
+vase(3.49,1.838,1.89,.72)
 box(walnut,2.26,.014,10.52,4.73,.023,2.99)
 box(0xe6bd84,2.26,.03,10.52,4.57,.013,2.88)
 box(0x853e44,2.26,.04,10.52,4.39,.011,2.73)
@@ -268,61 +282,14 @@ for(let [side,z] of [[-1,1],[1,10]]){
   }
  }
 }
-// Brush marks are authored in texture space, so they stay put when the camera moves.
-function wash(p,n,count,width,height){
- for(let i=0;i<count;i++){
-  p.fillStyle=rnd()<.45?'#6538420d':'#ffffd419'
-  p.beginPath();p.ellipse(n*rnd(),n*rnd(),width*(.1+rnd()),height*(.2+rnd()),-.27+rnd()*.21,0,2*PI);p.fill()
- }
-}
-function rose(p,x,y,s){
- p.save();p.translate(x,y);p.scale(s,s)
- for(let [u,v,a] of [[-9,5,.5],[8,-6,-.7],[9,5,.2],[-6,-8,1]]){
-  p.fillStyle='#788861';p.beginPath();p.ellipse(u,v,7,2.6,a,0,7);p.fill()
- }
- for(let [u,v,r,c] of [[0,1,7,'#a7474f'],[-3,-3,5,'#dc8076'],[3,0,4,'#e89a82'],[-1,0,3,'#ab494c'],[-2,-2,1.5,'#ffd6ae']]){
-  p.fillStyle=c;p.beginPath();p.arc(u,v,r,0,7);p.fill()
- }
- p.restore()
-}
-const paper=texture(256,(p,n)=>{
- p.fillStyle='#f1e5bf';p.fillRect(0,0,n,n)
- for(let i=0;i<4;i++){
-  p.fillStyle='#b5976230';p.fillRect(12+64*i,0,5,n);p.fillRect(21+64*i,0,1,n)
-  for(let j=0;j<3;j++)rose(p,46+64*i,20+85*j+i%2*39,.66)
- }
- wash(p,n,530,16,4);grain(p,n,9)
-})
-const splash=texture(256,p=>{
- p.fillStyle='#897862';p.fillRect(0,0,256,256)
- for(let j=0;j<8;j++)for(let i=0;i<8;i++){
-  p.fillStyle=['#98af9d','#a1baac','#b6c4ae'][Math.floor(rnd()*3)]
-  p.fillRect(i*32+1,j*32+1,31,31)
-  p.fillStyle='#fffbd894';p.fillRect(i*32+2,j*32+2,28,2)
- }
- wash(p,256,300,18,4)
-})
-const seascape=texture(256,(p,n)=>{
- p.fillStyle='#81b4c8';p.fillRect(0,0,n,n)
- p.fillStyle='#4285a0';p.fillRect(0,125,n,131)
- for(let i=0;i<40;i++){p.fillStyle='#fff1c690';p.fillRect(rnd()*256,128+rnd()*110,4+rnd()*40,2)}
- for(let [x,y] of [[37,58],[66,45],[191,85]]){
-  p.fillStyle='#fff5dc';p.beginPath();p.ellipse(x,y,48,14,0,0,7);p.fill()
- }
- for(let [c,pts] of [['#495f57',[0,77,81,122,159,147,0,155]],['#ead491',[0,159,153,184,256,180,256,256,0,256]],['#506132',[0,174,124,207,256,192,256,256,0,256]]]){
-  p.fillStyle=c;p.beginPath();for(let j=0;j<pts.length;j+=2)p.lineTo(pts[j],pts[j+1]);p.fill()
- }
- p.fillStyle='#fff9da';p.fillRect(65,56,19,73)
- p.fillStyle='#ae3a21';p.fillRect(62,53,25,10);p.fillRect(65,80,19,17)
- wash(p,n,820,21,4);grain(p,n,12)
-})
+
 function print(x,y,z,w,h){
  box(walnut,x,y,z,w,h,.084)
  box(ivory,x,y,z+.05,w-.095,h-.095,.024)
  box(mat(0xffffff,seascape),x,y,z+.07,w-.22,h-.21,.023)
 }
 function wallpaper(x,y,z,w,h,side=false){
- const map=paper.clone();map.repeat.set(w/2.15,h/2.15);map.needsUpdate=true
+ const map=paper.clone();map.wrapT=T.RepeatWrapping;map.repeat.set(w/2.15,h/2.15);map.needsUpdate=true
  const sheet=obj(new T.PlaneGeometry(w,h),mat(0xffffff,map),x,y,z)
  if(side)sheet.rotation.y=PI/2
  sheet.castShadow=false
@@ -344,7 +311,7 @@ for(let j=0;j<2;j++){
  cabinet(j?0x285279:0x9e4836,-.48,1.734+j*.103,0,.76,.1,.56)
  cabinet(ivory,-.46,1.734+j*.103,.284,.45,.068,.012)
 }
-// Blue banded pottery, range tiles and a tea towel.
+// Blue banded pottery, range tiles.
 const china=mat(0xffffff,cornish)
 
 box(mat(0xffffff,splash),-1.45,2.57,-2.523,2.87,1.79,.025)
@@ -354,12 +321,7 @@ for(let j=0;j<3;j++){
  cyl(oak,x,4.126,-2.01,.179,.052)
  blob(walnut,x,4.18,-2.01,.048)
 }
-const linen=texture(128,p=>{
- p.fillStyle='#eee4cc';p.fillRect(0,0,128,128)
- for(let j=0;j<128;j+=4){p.fillStyle='rgba(64,35,23,'+(.1+.09*sin(j*.2))+')';p.fillRect(j,0,4,128)}
- for(let i of [9,15,108,115]){p.fillStyle='#af4941';p.fillRect(i,0,3,128);p.fillRect(0,i,128,3)}
-})
-box(mat(0xffffff,linen),-2.43,1.267,-1.098,.61,.8,.051)
+
 for(let i=0;i<8;i++){
  for(const x of [1.74,2.7])box(0xc59554,x,.161+i*.29,-.906-i*.238,.038,.319,.026)
 }
@@ -378,7 +340,7 @@ function bake(){
  for(const q of [...solids,...scene.children.filter(q=>q.geometry?.type==='PlaneGeometry'&&!q.material.transparent)]){
   const plane=q.geometry!==cube
   const cuts=x=>Math.min(58,Math.ceil(x*7))
-  const g=q.geometry=plane?new T.PlaneGeometry(q.geometry.parameters.width,q.geometry.parameters.height,32,32):new T.BoxGeometry(1,1,1,...q.scale.toArray().map(cuts))
+  const g=q.geometry=q.userData.radius?round(q):plane?new T.PlaneGeometry(q.geometry.parameters.width,q.geometry.parameters.height,32,32):new T.BoxGeometry(1,1,1,...q.scale.toArray().map(cuts))
   const {position,normal}=g.attributes,colors=[]
   q.updateMatrixWorld()
   const local=bounds.filter((b,i)=>solids[i]!==q&&b.distanceToPoint(q.position)<q.scale.length()/2+(plane?6:1))
@@ -402,21 +364,18 @@ function bake(){
  }
 }
 bake()
-// Finish the checks with woven pinstripes and soft contact marks.
-const fabrics=new Set()
+// The existing family rig scales the table to room units. Keep its animated props.
 rig.traverse(q=>{
- const cloth=q.material?.map
- if(!cloth?.isCanvasTexture||fabrics.has(cloth)||cloth.repeat.y!==1.7)return
- fabrics.add(cloth)
- const p=cloth.image.getContext('2d')
- p.fillStyle='#ffefc574';p.fillRect(0,0,256,256)
- for(let i=0;i<256;i+=32){
-  p.fillStyle='#49677799';p.fillRect(i,0,2,256);p.fillRect(0,i,256,2)
-  p.fillStyle='#fff9dcaa';p.fillRect(i+3,0,1,256);p.fillRect(0,i+3,256,1)
+ if(!q.isMesh || q.geometry.type!=='BoxGeometry')return
+ const {width:w,height:h,depth:d}=q.geometry.parameters
+ if(q.material.map?.repeat.y===1.7){
+  q.material.map=clothMap
+  q.geometry=new RoundedBoxGeometry(w,h,d,2,.046)
+ }else if(q.material.color.getHex()===0x733a25||q.material.color.getHex()===0x9c3e30){
+  q.geometry=new RoundedBoxGeometry(w,h,d,2,.035)
  }
- wash(p,256,830,12,3);grain(p,256,21)
- cloth.needsUpdate=true
 })
+
 function contact(parent,x,y,z,w,d){
  const m=new T.MeshBasicMaterial({map:shadow,transparent:true,opacity:.71,depthWrite:false})
  const patch=obj(new T.PlaneGeometry(w,d),m,x,y,z,parent)
@@ -446,13 +405,14 @@ const news=texture(256,p=>{
   if(i<2&&j<18)continue
   p.fillStyle='#665c51';p.fillRect(10+80*i,47+j*5.5,55+rnd()*20,2)
  }
- grain(p,256,21)
+
 })
 const paperPile=new T.Group();scene.add(paperPile)
 paperPile.position.set(-.35,.98,4.38);paperPile.rotation.y=-.19
 box(0xbab197,0,-.008,0,.92,.018,.86,paperPile)
 box(mat(0xffffff,news),0,.006,0,.92,.011,.86,paperPile)
 contact(paperPile,.02,-.016,.02,1.49,1.35)
+scene.traverse(q=>{if(q.geometry===cube && q.userData.radius)q.geometry=round(q)})
 const pendants=[]
 function pendant(x,y,z){
  cyl(iron,x,(4.81+y)/2,z,.022,4.81-y)
@@ -531,3 +491,5 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+}
+start().catch(console.error)

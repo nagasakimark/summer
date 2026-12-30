@@ -7,6 +7,53 @@ export function model(canvas){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,4/3,.01,200)
  const sun=new T.DirectionalLight(0xffeed3,2.1),sky=new T.HemisphereLight(0xfffaff,0xd2afaa,1.75)
  sun.position.set(-4,7,3);scene.add(sun,sky)
+ const {group,mesh,ball,tube,child}=makeCast(scene)
+ const kid=child(false),friend=child(true)
+ let angle=2.8,lastArrival=-1
+ function draw(g,x,y,size,dir,walk,t,swing,net,chat){
+  const ray=new V(x/50-1,1-y/50,.5).unproject(cam).normalize()
+  g.root.position.copy(ray.multiplyScalar(-1/ray.y))
+  g.root.scale.setScalar(size)
+  g.root.rotation.y=dir
+  let step=walk?Math.sin(t*13):0
+  g.body.position.y=.055*Math.abs(step)+.006*Math.sin(t*3)
+  g.body.rotation.x=walk?.11:swing*.31
+  g.head.rotation.y=.09*Math.sin(t*1.6)
+  g.head.rotation.x=chat?.04+.08*Math.sin(t*6):.025*Math.sin(t*2)-.07
+  g.legs.forEach((m,i)=>{
+   m.rotation.x=(i?1:-1)*step*.68
+   g.arms[i].rotation.x=i&&net?-.23+swing*1.95:(i?-.54:.54)*step
+   g.eyes[i].scale.y=Math.sin(t*2.1)>.995?.006:.06
+  })
+  g.mouth.scale.y=chat?.04+.028*Math.sin(t*19):.019
+  g.net.visible=net
+ }
+ const household=family({scene,group,mesh,ball,tube,child,draw})
+ return function({house={},x,y,dx,dy,walk,time,swing,net,boy,portrait,pitch,size,warm,jump,jumpingNow}){
+  cam.rotation.x=-pitch;cam.updateMatrixWorld()
+  sun.color.set(warm?0xffaa69:0xfff3de);sky.intensity=warm?1.04:1.76
+  if(house.evening){
+   const outdoor=[9,11,13,18].includes(house.r)
+   sun.intensity=outdoor?.52:1.72
+   if(outdoor){sun.color.set(0xa2baff);sky.intensity=.62}
+  }else sun.intensity=2.1
+  kid.root.visible=!portrait;friend.root.visible=!!boy||portrait
+  if(lastArrival!==house.arrival){lastArrival=house.arrival;angle=house.entryAngle}
+  if(walk)angle=Math.atan2(dx,dy)
+  if(portrait){
+   cam.rotation.x=-.12;cam.updateMatrixWorld()
+   draw(friend,50,127,.489,.12,false,time,0,false,true)
+  }else{
+   draw(kid,x,y,size,jumpingNow?-.43:angle,walk,time,swing,net,false)
+   if(jumpingNow){kid.body.position.y=jump*.98;kid.legs[0].rotation.x=jump*.55;kid.legs[1].rotation.x=-jump*.5;kid.arms[0].rotation.z=-.2-jump*1.95;kid.arms[1].rotation.z=.2+jump*1.95;kid.shade.material.opacity=.34-jump*.21}else{kid.arms[0].rotation.z=-.18;kid.arms[1].rotation.z=.18;kid.shade.material.opacity=.34}
+   if(boy)draw(friend,...boy,size*1.09,-.58,false,time+1,0,false,false)
+  }
+  household(house,time,kid)
+  renderer.render(scene,cam)
+ }
+}
+
+export function makeCast(scene){
  function group(parent,x=0,y=0,z=0){
   const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
  }
@@ -65,47 +112,5 @@ export function model(canvas){
   lace.rotation.x=-Math.PI/2;lace.material.wireframe=true;lace.material.transparent=true;lace.material.opacity=.38
   return {root,body,head,legs,arms,net,eyes,mouth,shade}
  }
- const kid=child(false),friend=child(true)
- let angle=2.8,lastArrival=-1
- function draw(g,x,y,size,dir,walk,t,swing,net,chat){
-  const ray=new V(x/50-1,1-y/50,.5).unproject(cam).normalize()
-  g.root.position.copy(ray.multiplyScalar(-1/ray.y))
-  g.root.scale.setScalar(size)
-  g.root.rotation.y=dir
-  let step=walk?Math.sin(t*13):0
-  g.body.position.y=.055*Math.abs(step)+.006*Math.sin(t*3)
-  g.body.rotation.x=walk?.11:swing*.31
-  g.head.rotation.y=.09*Math.sin(t*1.6)
-  g.head.rotation.x=chat?.04+.08*Math.sin(t*6):.025*Math.sin(t*2)-.07
-  g.legs.forEach((m,i)=>{
-   m.rotation.x=(i?1:-1)*step*.68
-   g.arms[i].rotation.x=i&&net?-.23+swing*1.95:(i?-.54:.54)*step
-   g.eyes[i].scale.y=Math.sin(t*2.1)>.995?.006:.06
-  })
-  g.mouth.scale.y=chat?.04+.028*Math.sin(t*19):.019
-  g.net.visible=net
- }
- const household=family({scene,group,mesh,ball,tube,child,draw})
- return function({house={},x,y,dx,dy,walk,time,swing,net,boy,portrait,pitch,size,warm,jump,jumpingNow}){
-  cam.rotation.x=-pitch;cam.updateMatrixWorld()
-  sun.color.set(warm?0xffaa69:0xfff3de);sky.intensity=warm?1.04:1.76
-  if(house.evening){
-   const outdoor=[9,11,13,18].includes(house.r)
-   sun.intensity=outdoor?.52:1.72
-   if(outdoor){sun.color.set(0xa2baff);sky.intensity=.62}
-  }else sun.intensity=2.1
-  kid.root.visible=!portrait;friend.root.visible=!!boy||portrait
-  if(lastArrival!==house.arrival){lastArrival=house.arrival;angle=house.entryAngle}
-  if(walk)angle=Math.atan2(dx,dy)
-  if(portrait){
-   cam.rotation.x=-.12;cam.updateMatrixWorld()
-   draw(friend,50,127,.489,.12,false,time,0,false,true)
-  }else{
-   draw(kid,x,y,size,jumpingNow?-.43:angle,walk,time,swing,net,false)
-   if(jumpingNow){kid.body.position.y=jump*.98;kid.legs[0].rotation.x=jump*.55;kid.legs[1].rotation.x=-jump*.5;kid.arms[0].rotation.z=-.2-jump*1.95;kid.arms[1].rotation.z=.2+jump*1.95;kid.shade.material.opacity=.34-jump*.21}else{kid.arms[0].rotation.z=-.18;kid.arms[1].rotation.z=.18;kid.shade.material.opacity=.34}
-   if(boy)draw(friend,...boy,size*1.09,-.58,false,time+1,0,false,false)
-  }
-  household(house,time,kid)
-  renderer.render(scene,cam)
- }
+ return {group,mesh,ball,tube,child}
 }

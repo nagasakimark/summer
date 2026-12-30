@@ -68,3 +68,7 @@ Keep research and implementation distinct. Do not change the game during a refer
 ## World continuity
 
 Read atlas.html before changing a location, route, light state or event. It distinguishes the playable day from the proposed August world. Compare the plot, elevation, matching reverse views and screen register before making new art. Keep one granite slab, one gate sightline to sea and one shared time of day. Update the atlas alongside agreed changes.
+
+### Rose Cottage plan 03
+
+Use the furnished plans in atlas.html#rooms as the design reference for the next interior build. Preserve the older routes only when maintaining the existing game. The hall F links the kitchen D, sitting room E, snug G, step H and stair B. No direct D–E or D–B cut. Model the furniture and both chimney breasts before choosing cameras. The sitting room must accommodate a sofa, armchair, fireplace, patio route and CRT supported by a separate stand with the video on a shelf. Check all door swings and reverse views in the shared model.

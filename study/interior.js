@@ -2,6 +2,7 @@ import * as T from 'three'
 import {makeCast} from '../model.js'
 import {family} from '../family.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import summer from './summer.png'
 import paint from './paint.png'
 async function start(){
 const sheet=new Image()
@@ -11,7 +12,7 @@ const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
 $('err').textContent='This study needs WebGL 2. Open it in a browser with hardware acceleration enabled.'
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
 renderer.setSize(768,576,false)
-renderer.shadowMap.enabled=false
+renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(44,4/3,.045,70)
 scene.background=new T.Color(0x9edbff)
@@ -112,8 +113,8 @@ function vase(x,y,z,size=1){
  cyl(0x356b87,x,y+.22,z,.19,.44,.269)
  for(let j=0;j<9;j++){
   let a=j*2.4,dx=.34*sin(a),dz=.24*cos(a)
-  blob(0x557436,x+dx,y+.478,z+dz,.14,.06,.14)
-  blob([0xd56267,0xe5959c,0xca4045][j%3],x+dx*.77,y+.604+.096*sin(2*j),z+dz,.137)
+  blob(0x557436,x+dx,y+.478,z+dz,.17,.064,.096).rotation.y=a
+  for(let k=0;k<5;k++)blob([0xb74653,0xec9d92,0xda5965][j%3],x+dx*.77+.079*sin(1.257*k),y+.633+.128*sin(2*j)+.046*cos(k*2.51),z+dz+.079*cos(1.257*k),.078)
  }
  const blooms=scene.children.slice(start)
  const group=new T.Group();scene.add(group);group.position.set(x,y,z)
@@ -207,30 +208,33 @@ const outdoor=[],curtains=[]
 function outdoorPaint(color){
  const m=new T.MeshBasicMaterial({color});outdoor.push([m,m.color.clone()]);return m
 }
-box(outdoorPaint(0xc4d866),5,-.16,5,32,.2,36)
-for(let x=-4;x<16;x+=.75){
- for(const z of [-2,13]){
-  box(outdoorPaint(0x807d61),x,.53,z,.76,1.1,.38)
-  for(let i=0;i<3;i++)blob(outdoorPaint([0x447334,0x76a331,0xaac749][i]),x,.95+i*.53+rnd(),z,.95,.9,.84)
- }
+// Each painted view sits beyond the reveal. The sash, curtains and sunlight remain 3D.
+const art=new Image()
+art.src=summer
+await art.decode()
+const [orchard,garden,kilim,boats]=[0,1,2,3].map(i=>texture(512,(p,n)=>{
+ const s=art.width/2
+ p.drawImage(art,(i%2)*s+3,Math.floor(i/2)*s+3,s-6,s-6,0,0,n,n)
+}))
+function viewPlane(map,x,y,z,w,h,yaw=0){
+ const m=outdoorPaint(0xffffff);m.map=map
+ const q=obj(new T.PlaneGeometry(w,h),m,x,y,z)
+ q.rotation.y=yaw;q.castShadow=false
 }
-for(let x of [2.2,8.4]){
- cyl(outdoorPaint(0x684838),x,1.8,10.2,.21,3.6,.13)
- for(let j=0;j<52;j++){
-  let a=j*2.4,h=rnd()*2
-  blob(outdoorPaint([0x315337,0x578536,0x83a03e,0xb1c945][Math.floor(h*2)]),x+sin(a)*rnd()*2,2.35+h,10.2+cos(a)*1.6,.84,.81,.98)
- }
+for(const x of [2.1,7.9]){
+ viewPlane(orchard,x+(x<5?-.36:.22),U+1.26,7.78,3.6,2.66,PI)
+ viewPlane(garden,x+.16,1.49,7.78,3.74,2.81,PI)
 }
-for(let j=0;j<220;j++){
- const x=rnd()*13-1,z=j%2?-1.21:8.88
- blob(outdoorPaint([0x86ad37,0x46782d,0x6c9634,0x9eb140][j%4]),x,(j%2?1.48:2.8)+rnd()*1.6,z+rnd()*.43,.31,.245,.26)
-}
-for(let j=0;j<22;j++)blob(outdoorPaint(j%2?0x628841:0x90aa39),-2.2,.38+j%4,j*.47,.98,1.15,1)
+viewPlane(garden,3.18,1.46,-.45,3.18,2.45)
+viewPlane(garden,5.7,2.71,-.5,3.3,3.45)
+viewPlane(orchard,-.41,3.88,4.98,3.27,2.65,PI/2)
+viewPlane(garden,-.43,1.55,3.75,3.45,2.69,PI/2)
+viewPlane(garden,10.4,1.11,6.59,4.38,3.15,-PI/2)
 function drape(x,y,z,w,colour){
  const geo=new T.PlaneGeometry(w,1.18,24,12)
- const m=finish(plaster,1,1,colour);m.side=T.DoubleSide
+ const m=finish(x<5?clothMap:plaster,.42,1.36,x<5?0xc2e5ff:colour);m.side=T.DoubleSide
  const q=obj(geo,m,x,y,z)
- curtains.push([geo.attributes.position,geo.attributes.position.array.slice(),x])
+ curtains.push([geo.attributes.position,geo.attributes.position.array.slice(),x,geo])
 }
 function sash(x,y,z,w,south=false){
  for(let i=0;i<=3;i++)box(ivory,x+w*(i/3-.5),y+1.47,z,i%3?.023:.07,1.13,.08)
@@ -312,6 +316,11 @@ for(let y of [0,U]){
  wall(4.1,y?3.02:.45,1.8,y?4.03:6.6,.12,-.12,y?rug:mat(0xffffff,tiles))
  wall(4.1,y?.45:3.02,1.8,y?6.6:4.03,.1,2.3)
 }
+// Close the masonry reveal across the floor band except for the stair sash.
+for(const x of [2.26,7.74])box(cream,x,2.41,.225,4.52,.22,.45)
+box(cream,5,2.41,7.275,10,.22,.45)
+for(const x of [.225,9.775])box(cream,x,2.41,3.75,.45,.22,6.6)
+for(const x of [4.05,5.95])box(cream,x,2.41,1.74,.1,.22,2.58)
 // Stairs share a real opening in the upper floor.
 for(let i=0;i<6;i++)for(let back of [false,true]){
  let x=back?5.45:4.55,z=back?1.48+i*.28:2.88-i*.28,h=.18*(i+(back?8:1))
@@ -321,7 +330,7 @@ for(let i=0;i<6;i++)for(let back of [false,true]){
 }
 box(oak,5,.63,.895,1.8,1.26,.89)
 box(red,5,1.267,.895,1.53,.02,.65)
-box(walnut,4.55,U+.41,3.01,.9,.072,.08)
+box(walnut,4.55,U+.794,3.01,.9,.072,.08)
 for(let x=4.14;x<5.01;x+=.12)cyl(oak,x,U+.39,3.01,.023,.77)
 box(ivory,5,2.41,.22,.96,.035,.09)
 print(5,1.58,.49,.51,.387)
@@ -370,7 +379,8 @@ desk(7.89,U,6.77,1.05,.54)
 soft(iron,7.87,U+.889,6.76,.64,.3,.203,.029)
 for(let x of [7.67,8.07])disk(0x565659,x,U+.89,6.64,.092,.04)
 box(0x8d908d,7.87,U+.87,6.65,.147,.12,.014)
-print(7.27,U+1.43,4.16,1.06,.69)
+box(oak,7.27,U+1.43,4.16,1.06,.69,.059)
+box(mat(0xffffff,boats),7.27,U+1.43,4.199,.977,.609,.024)
 soft(oak,5,U+.252,6.79,1.38,.504,.4)
 soft(walnut,5,U+.517,6.79,1.416,.06,.425)
 box(walnut,5,U+1.354,6.998,.842,.66,.051)
@@ -382,6 +392,15 @@ soft(blue,6.97,U+.56,.93,1.51,.03,.55)
 soft(ivory,6.4,.446,.776,.62,.89,.6)
 disk(iron,6.4,.47,1.093,.21,.038)
 
+// A low row of wooden pegs for Tom's satchel and a home-made pennant.
+soft(oak,7.328,U+1.07,4.157,.883,.065,.075)
+for(let i=0;i<4;i++)blob(brass,7.01+i*.21,U+1.067,4.212,.026)
+obj(new T.TorusGeometry(.089,.014,6,20,PI),walnut,7.01,U+.999,4.232)
+soft(0xa55e32,7.015,U+.85,4.247,.328,.254,.126,.034)
+soft(walnut,7.015,U+.924,4.31,.313,.102,.042,.021)
+blob(brass,7.012,U+.896,4.343,.019)
+const pennant=obj(new T.ConeGeometry(.088,.265,3),red,7.631,U+.92,4.232)
+pennant.rotation.z=PI
 // The sofa and chairs are upholstered pieces with independent seat cushions.
 function seat(x,z,w,angle,c){
  const root=new T.Group();scene.add(root);root.position.set(x,0,z);root.rotation.y=angle
@@ -424,7 +443,13 @@ for(let i=0;i<8;i++)box(i%2?blue:sage,2.48+rnd()*.08,.52,5.65+rnd()*.34,.04,.022
 function books(x,z,w,rows){
  for(let i=0;i<rows;i++){
   soft(oak,x,.165+i*.329,z,w,.05,.29)
-  for(let j=0;j<w/.072-2;j++)box([red,blue,green,walnut,ivory][j%5],x-w/2+.07+j*.071,.317+i*.329,z,.065,.249,.203)
+  let edge=x-w/2+.03
+   while(edge<x+w/2-.094){
+    let width=.031+rnd()*.047,h=.168+rnd()*.106,b=.193+i*.329,centre=edge+width/2
+    box([0x865036,0x304e60,0x6d7449,0x803438,0xb99863,0x454448][Math.floor(rnd()*6)],centre,b+h/2,z,width,h,.197)
+    if(rnd()>.45)box(0xd0b88b,centre,b+h-.043,z+.101,width*.84,.014,.004)
+    edge+=width+.002
+   }
  }
  for(let s of [-1,1])box(walnut,x+s*w/2,.164*rows,z,.047,.332*rows,.28)
 }
@@ -462,7 +487,12 @@ box(oak,4.134,1.55,5.57,.083,.16,.933)
 for(let i=0;i<3;i++){
  const z=5.26+i*.295
  blob(brass,4.208,1.55,z,.04)
- soft([blue,gold,red][i],4.208,1.053,z,.126,.861,.288)
+ const coat=finish(plaster,1,1,[blue,0xd99a2f,red][i])
+ const length=[.813,.608,.727][i]
+ soft(coat,4.21,1.47-length/2,z,.185,length,.238)
+ blob(coat,4.215,1.445,z,.126,.139,.119)
+ for(const side of [-1,1])soft(coat,4.317,1.189,z+side*.089,.101,.488,.093).rotation.z=.18
+ for(let j=0;j<3;j++)blob(brass,4.304,1.29-j*.118,z,.012)
 }
 box(mat(0x956740,carpet),5,.01,6.68,.828,.017,.548)
 // Kitchen. Retain the original animated rig but fit the furniture to plan 03.
@@ -525,12 +555,132 @@ for(let z of [1.134,2.701])box(sage,3.862,1.423,z,.224,1.05,.055)
 for(let j=0;j<4;j++)cyl(mat(0xffffff,cornish),3.705,1.44,1.322+j*.244,.082,.172,.096)
 vase(3.686,.936,2.452,.39)
 for(let x of [.62,.8]){cyl(green,x,.163,2.943,.076,.31);blob(green,x,.06,2.875,.081,.07,.13)}
+// Soft furnishings and small signs of the family's day.
+function floorRug(x,y,z,w,d,tint=0xffffff){
+ const q=obj(new T.PlaneGeometry(w,d),mat(tint,kilim),x,y+.004,z)
+ q.rotation.x=-PI/2;q.castShadow=false
+}
+floorRug(7.824,0,5.57,1.93,1.27,0xd1c9c3)
+box(finish(clothMap,1,1,0x8d957e),2.167,.003,5.745,1.67,.008,1.13)
+box(finish(plaster,1,1,0x933c2e),5,U+.003,4.918,.82,.009,3.79)
+for(let x of [4.646,5.354])box(gold,x,U+.009,4.918,.021,.002,3.79)
+for(let i=0;i<2;i++){
+ const x=5.31+i*.208
+ soft(0x394942,x,.162,6.124,.154,.316,.173)
+ blob(0x413e36,x,.321,6.124,.067,.012,.078)
+ blob(0x394942,x,.063,6.024,.082,.073,.151)
+}
+floorRug(2.189,U,5.377,1.395,.821,0xcab6aa)
+function skirting(x,y,z,w){
+ box(oak,x,y+.118,z,w,.032,.038)
+ box(walnut,x,y+.019,z,w,.037,.049)
+}
+for(let y of [0,U]){
+ for(let x of [2.225,7.775]){
+  skirting(x,y,7.021,3.55)
+  box(ivory,x,y+2.189,7.01,3.55,.072,.087)
+  box(ivory,x,y+2.19,4.149,3.55,.079,.09)
+ }
+}
+for(let [x,z,s] of [[.88,5.77,1],[9.18,5.07,-1]]){
+ for(let j=0;j<4;j++)box(0x4b4841,x+.07*s,.145+j*.046,z,.072,.022,.565)
+ for(let j of [-1,1]){
+  box(brass,x+.105*s,.229,z+j*.285,.03,.344,.035)
+  blob(brass,x+.105*s,.399,z+j*.285,.031)
+  box(mat(0xffffff,splash),x+.126*s,.46,z+j*.423,.019,.652,.089)
+ }
+ if(s<0)continue
+ box(walnut,x+.045*s,1.463,z,.068,.608,.77)
+ box(mat(0xffffff,boats),x+.084*s,1.463,z,.017,.507,.663)
+}
+function book(x,y,z,w,d,c,angle=0){
+ const g=new T.Group();scene.add(g);g.position.set(x,y,z);g.rotation.y=angle
+ soft(c,0,.017,0,w,.035,d,.006,g)
+ box(ivory,0,.017,0,w+.001,.022,d-.009,g)
+ return g
+}
+book(7.99,.433,5.386,.244,.29,blue,.21)
+book(8.01,.469,5.38,.202,.255,red,.1)
+book(5.33,U+.554,6.79,.24,.207,red)
+book(5.32,U+.589,6.79,.21,.18,green,.15)
+// Pencil tin and a favourite bear.
+function bear(x,y,z,scale){
+ const a=scene.children.length
+ const fur=mat(0xcd8748,plaster)
+ blob(fur,0,.14,0,.126,.159,.114)
+ blob(fur,0,.33,0,.154,.137,.13)
+ for(let i of [-1,1]){
+  blob(fur,.113*i,.432,0,.059)
+  blob(iron,.051*i,.352,-.125,.015)
+  blob(fur,.137*i,.169,-.04,.051,.092,.056)
+  blob(fur,.097*i,.064,-.106,.071,.065,.099)
+ }
+ blob(ivory,0,.292,-.113,.065,.046,.039)
+ blob(iron,0,.308,-.151,.019)
+ cyl(red,0,.218,0,.103,.04)
+ const group=new T.Group()
+ for(const q of scene.children.slice(a))group.add(q)
+ group.scale.setScalar(scale);group.position.set(x,y,z);group.rotation.y=-.49;scene.add(group)
+}
+bear(1.078,U+.593,6.503,.763)
+bear(8.777,U+.61,5.794,.656)
+for(let i=0;i<3;i++)cyl([blue,red,green][i],2.826+.018*i,U+.832,6.72,.007,.173).rotation.z=i*.118
+cyl(brass,2.838,U+.787,6.719,.047,.102)
+box(ivory,1.321,U+1.395,6.996,.236,.163,.008)
+box(mat(0xffffff,boats),1.321,U+1.395,6.984,.214,.139,.008)
+for(let j=0;j<4;j++){
+ soft([red,blue,walnut,ivory][j],7.477,U+.774+j*.062,6.79,.114,.056,.087,.007)
+ box(ivory,7.477,U+.774+j*.062,6.744,.073,.026,.009)
+}
+soft(blue,8.619,U+1.67,5.885,.461,.259,.145,.06).rotation.z=.11
+// Simple worktop brackets, crockery and towel.
+for(let x of [1.214,2.158])box(walnut,x,1.794,.533,.074,.223,.168)
+soft(oak,1.595,1.918,.586,1.454,.075,.286)
+for(let i=0;i<3;i++){
+ const x=1.204+i*.215
+ cyl(mat(0xffffff,cornish),x,2.058,.598,.086,.2)
+ cyl(oak,x,2.167,.598,.091,.032)
+ blob(walnut,x,2.196,.598,.026)
+}
+for(let j=0;j<3;j++){
+ const z=1.396+j*.294
+ cyl(ivory,3.701,1.83,z,.071,.164,.087)
+ obj(new T.TorusGeometry(.038,.011,6,12),ivory,3.619,1.831,z)
+}
+soft(stripe,1.964,.475,1.196,.166,.395,.036,.016)
+soft(walnut,3.8,1.938,1.92,.365,.04,1.714)
+for(let i=0;i<3;i++)blob(brass,2.356+i*.545,.736,1.104,.026)
+for(let [x,z,w,d,y] of [[7.68,4.48,1.55,.94,0],[8.883,4.324,1.35,.74,0],[3.73,1.965,1.18,2.733,0],[1.38,6.1,1.659,2.814,U],[2.51,6.694,1.617,.935,U],[8.65,5.244,1.702,2.729,U],[7.72,6.551,2.74,1.726,0],[6.277,5.43,1.5,1.29,0]])shade(x,z,w,d,y+.011,.89)
+const news=texture(256,p=>{
+ p.fillStyle='#dfdcc5';p.fillRect(0,0,256,256)
+ p.fillStyle='#383437';p.font='bold 26px Georgia';p.fillText('The Cornish Post',9,30,236)
+ p.fillRect(9,36,238,3)
+ p.font='bold 14px Georgia';p.fillText('REGATTA WEEK',10,55)
+ p.drawImage(boats.image,10,62,150,82)
+ for(let i=0;i<3;i++)for(let j=0;j<37;j++){
+  if(i<2&&j<18)continue
+  p.fillStyle='#665c51';p.fillRect(10+80*i,47+j*5.5,55+rnd()*20,2)
+ }
+
+})
+const paperPile=new T.Group();scene.add(paperPile)
+paperPile.position.set(1.953,.745,3.094);paperPile.scale.setScalar(.308);paperPile.rotation.y=-.19
+box(0xbab197,0,-.008,0,.92,.018,.86,paperPile)
+box(mat(0xffffff,news),0,.006,0,.92,.011,.86,paperPile)
+contact(paperPile,.02,-.016,.02,1.49,1.35)
+
 bake()
 scene.traverse(q=>{if(q.geometry===cube&&q.userData.radius)q.geometry=round(q)})
 
 const sky=new T.HemisphereLight(0xe3efff,0xe6c69c,1.68);scene.add(sky)
 const key=new T.PointLight(0xfff0c6,5,5,1.6),warm=new T.PointLight(0xffc281,3,5,1.65)
 scene.add(key,warm)
+const sunlight=new T.DirectionalLight(0xffeac2,2.33)
+sunlight.castShadow=true
+sunlight.shadow.mapSize.set(1536,1536)
+Object.assign(sunlight.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.1,far:20})
+sunlight.shadow.normalBias=.006;sunlight.shadow.bias=-.00019;sunlight.shadow.radius=3
+scene.add(sunlight,sunlight.target)
 const rooms={
  A:['Mia’s room','B',[3.75,2.09,4.36,1.91,.76,6.06,61],[1.07,1.26,6.82,3.3,1.02,4.81,66],[2.12,6.56,2.28,5.3]],
  B:['Landing','ACF',[4.58,1.57,3.14,5.19,.92,5.38,69],[5,1.62,6.85,5,.87,3.11,57],[5,3.1,5,4.7]],
@@ -544,7 +694,7 @@ const bulbs=[]
 for(const [id,room] of Object.entries(rooms)){
  const [,,x,z]=room[4],y='ABC'.includes(id)?U:0,h=y+(id==='D'?1.748:2.02)
  cyl(iron,x,(y+2.3+h)/2,z,.008,y+2.3-h)
- cyl(id==='D'?gold:ivory,x,h,z,.195,.138,.07)
+ cyl(id==='D'?gold:id==='F'?green:id==='A'?blue:ivory,x,h,z,.195,.138,.07)
  const bulb=new T.MeshBasicMaterial({color:0xffefd4})
  bulbs.push(bulb);blob(bulb,x,h-.072,z,.057)
 }
@@ -557,7 +707,9 @@ const clamp=T.MathUtils.clamp
 function lighting(){
  let [x,z,u,v]=rooms[view][4],y='ABC'.includes(view)?U:0
  key.position.set(x,y+1.57,z);warm.position.set(u,y+(view==='D'?1.53:1.79),v)
- sky.intensity=night?.57:1.61;key.intensity=night?.36:5.4;warm.intensity=night?5.46:1.76
+ sunlight.position.set(7.78,8.1,13.75);sunlight.target.position.set(5,2,3.75)
+ sunlight.intensity=night?0:2.65
+ sky.intensity=night?.47:1.26;key.intensity=night?.36:4.69;warm.intensity=night?5.46:1.96
  sky.color.set(night?0x99b0e9:0xe5efff)
  scene.background.set(night?0x182845:0x9fdfff)
  for(let [m,c] of outdoor)m.color.copy(c).multiplyScalar(night?.048:1)
@@ -601,9 +753,9 @@ function frame(ms){
  const t=ms/1000
  actors(t);fitActors()
  if(view==='E'&&on)broadcast(t)
- for(const [pos,rest,seed] of curtains){
+ for(const [pos,rest,seed,geo] of curtains){
   for(let i=0;i<pos.count;i++)pos.setZ(i,.032*sin(rest[i*3]*67)+(.59-rest[i*3+1])**2*(-.049-.038*sin(t*1.75+seed+rest[i*3]*5)))
-  pos.needsUpdate=true
+  pos.needsUpdate=true;geo.computeVertexNormals()
  }
  const [x,y,z,a,b,c,f]=rooms[view][angle+2],base='ABC'.includes(view)?U:0
  cam.position.set(x,y+base,z)

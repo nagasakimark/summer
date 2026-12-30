@@ -64,3 +64,7 @@ Use purposeful, local movement with stretches of stillness. Examples from the br
 ## Delivery
 
 Keep research and implementation distinct. Do not change the game during a reference-only request. For game changes, edit the sources, run the repository build, check both index.html and map/index.html, and play through affected routes. Preserve the standalone offline game. Review the diff and exclude unrelated files. Push completed, authorised repository changes to main without seeking repeated confirmation. Report what changed, what was verified and anything still uncertain.
+
+## World continuity
+
+Read atlas.html before changing a location, route, light state or event. It distinguishes the playable day from the proposed August world. Compare the plot, elevation, matching reverse views and screen register before making new art. Keep one granite slab, one gate sightline to sea and one shared time of day. Update the atlas alongside agreed changes.

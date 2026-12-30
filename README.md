@@ -18,3 +18,5 @@ This is one playable day. Activities are optional. The diary, selected discoveri
 
 Run npm ci and npm run build at the repository root. Edit game.js, model.js, family.js and page.html. The source artwork is in home.png, village.png, inside.png, outside.png and pictures.png. The build writes the same standalone game to the root and the map directory. Earlier artwork remains for comparison.
 
+
+[Open the Willow Bay design atlas](atlas.html) for the playable walkthrough, cottage plans and proposed August routes.

@@ -256,8 +256,8 @@ function roomFX(){
   ellipse(ctx,584+k*11,340,9,7,'#c2874f')
  }
  ellipse(ctx,584,315,9,6,'#e4b674');ellipse(ctx,584,311,4,3,'#351e11')
- curtain(22,66,179,1);curtain(318,27,170,-1)
- ctx.save();ctx.transform(.88,-.21,.4,.49,362,196)
+ curtain(19,64,175,1);curtain(309,24,157,-1)
+ ctx.save();ctx.transform(.88,-.21,.4,.49,364,209)
  ctx.fillStyle='#352a2a';ctx.fillRect(0,4,62,48)
  ctx.fillStyle='#fff2c7';ctx.fillRect(0,2,62,46)
  ctx.fillStyle='#205479';ctx.fillRect(0,0,62,44)
@@ -265,20 +265,20 @@ function roomFX(){
  ctx.fillStyle='#244053';ctx.font='italic bold 12px Georgia';ctx.fillText('Mia',17,21)
  if(pages.length){ctx.fillStyle='#c23729';ctx.fillRect(46,38,5,19)}
  ctx.restore()
- ctx.save();ctx.translate(451,140);ctx.transform(1,-.17,0,1,0,0);ctx.translate(-451,-140)
+ ctx.save();ctx.translate(451,166);ctx.transform(1,-.17,0,1,0,0);ctx.translate(-451,-140)
  path(ctx,[[451,140],[458,135],[516,135],[510,140]],'#706252')
  path(ctx,[[510,140],[516,135],[516,173],[510,178]],'#141016')
  path(ctx,[[463,135],[463,126],[503,126],[503,135]],'#282329',3)
  ctx.fillStyle='#201f24';ctx.fillRect(451,140,59,38)
  for(let a of [463,497])ellipse(ctx,a,161,10,11,'#39383d')
  ctx.fillStyle='#bcad99';ctx.fillRect(475,156,11,8);ctx.restore()
- for(let j=0;j<Math.min(3,shell.toString(2).split('1').length-1);j++)ellipse(ctx,385+j*12,174,5,3,'#fff3dc')
- if(carved)paperBoat(425,167,'#b65336')
+ for(let j=0;j<Math.min(3,shell.toString(2).split('1').length-1);j++)ellipse(ctx,357+j*11,195,5,3,'#fff3dc')
+ if(carved)paperBoat(432,199,'#b65336')
  for(let j=0;j<18;j++)ellipse(ctx,221+sin(t*.4+j)*57,305+(t*6+j*31)%112,.85,.85,'#fffde7a3')
  }
  if(r===5)ellipse(ctx,320,434,174,132,'#180d1977')
  if(r===8){
- ctx.save();ctx.translate(240,82);ctx.rotate(t*PI/30);path(ctx,[[0,4],[0,-24]],'#472922',1.4);ctx.restore()
+ ctx.save();ctx.translate(234,79);ctx.rotate(t*PI/30);path(ctx,[[0,4],[0,-24]],'#472922',1.4);ctx.restore()
 
 
  if(tv){
@@ -308,7 +308,7 @@ function roomFX(){
  for(let j=0;j<5;j++)ellipse(ctx,7*cos(j*1.257),7*sin(j*1.257),2,2,'#312a2a')
  ellipse(ctx,0,0,3,3,'#312a2a');ctx.restore()
  // The nearest cypress conceals the path.
- fg.save();fg.beginPath();fg.moveTo(386,480);fg.lineTo(418,334);fg.lineTo(449,287);fg.lineTo(509,480);fg.clip();fg.drawImage(plate,0,0);fg.restore()
+ fg.save();fg.beginPath();fg.moveTo(390,480);fg.lineTo(441,334);fg.lineTo(480,285);fg.lineTo(534,480);fg.clip();fg.drawImage(plate,0,0);fg.restore()
  }
  if(r===10){
  paperBoat(306,183,carved?'#be4235':'#ceb289')
@@ -316,9 +316,10 @@ function roomFX(){
  }
  if(r===9){
   // A short washing line behind the house, tied to the garden post.
-  path(ctx,[[366,133],[390,140],[401,132]],'#483322',1.25)
+  path(ctx,[[420,194],[420,128]],'#513c2a',3)
+  path(ctx,[[357,121],[390,135],[420,130]],'#483322',1.25)
   for(let i=0;i<2;i++){
-   let u=371+16*i,v=136+2*i,w=2*sin(t*2+i)
+   let u=372+17*i,v=128+5*i,w=2*sin(t*2+i)
    path(ctx,[[u,v],[u+12,v+2],[u+12+w,v+18],[u+w,v+16]],i?'#a94534':'#f7f1d4')
   }
  }
@@ -326,8 +327,9 @@ function roomFX(){
  let a=137+(i*71+t*11)%450,b=145+sin(i*7+t*.73)*94
  ellipse(ctx,a,b,1.6+.7*sin(t*4+i),1,'#fff7a7ae')
  }
+ if(r===12){ctx.fillStyle='#1d285c52';ctx.fillRect(0,0,640,480)}
  if(r===12||r===13){
- let a=r===12?432:338,b=r===12?184:287
+ let a=r===12?451:288,b=r===12?73:258
  let glow=ctx.createRadialGradient(a,b,2,a,b,61)
  glow.addColorStop(0,'#ffdb8866');glow.addColorStop(1,'#ffbd5000');ctx.fillStyle=glow;ctx.fillRect(a-61,b-61,122,122)
  for(let i=0;i<4;i++)ellipse(ctx,a+25*cos(i+t*2),b+20*sin(4*i+t*3),1.6,1,'#ffedaa')
@@ -351,13 +353,13 @@ function extraRoutes(){
  point('Garden ›',578,334,520,407,()=>enter(9,248,282),75)
  point('Upstairs ↓',426,451,427,461,()=>enter(4,226,411))
  }else if(r===9){
- point('Kitchen',209,228,256,280,()=>enter(5,108,324),70)
+ point('Kitchen',267,222,269,287,()=>enter(5,108,324),70)
  point('Shed',598,147,490,241,()=>{remember('I visited the shed.');enter(10,164,404)},79)
  point('Washing',380,143,380,234,()=>note('A red sock. Where’s the other one?'),34)
  point('Football',375,308,344,316,()=>{ball=t;tone(164,49,.15);tone(115,49,.13,.03,.92)},38)
  point('Drive ›',571,414,548,398,()=>enter(11,297,420),76)
  point('Sitting room',131,312,227,310,()=>enter(8,501,412),56)
- point('Doorstep',306,186,305,242,()=>{
+ point('Doorstep',324,168,305,278,()=>{
   if(seenSunset)return enter(12,320,390)
   say('Lucy','Come back tonight!',[['Stay until dusk',()=>{seenSunset=true;enter(12,320,390)}],['Later']])
  },40)
@@ -379,7 +381,7 @@ function extraRoutes(){
  point('Inside',432,267,390,372,()=>enter(8,485,416),74)
  point('Lucy',259,297,320,390,()=>say('Lucy','Look! A moth!',[['Where?',()=>say('Lucy','By the light!')],['I see it!']]),70)
  }else if(r===13){
- point('Doorstep',304,277,320,390,()=>enter(12,320,390),65)
+ point('Doorstep',288,291,320,390,()=>enter(12,320,390),65)
  point('Push off',454,409,320,390,()=>{swung=t;tone(205,144,.42);remember('I went on the swing.')},84)
  }
 }
@@ -439,8 +441,8 @@ function routes(){
  points=[]
  if(r===4){
  point('Kitchen ↓',198,448,202,455,()=>enter(5,123,413),66)
- point('Cassette',489,140,307,323,()=>{chime([440,554,659,740,659,554,494,440],.24);note('Side A · Summer ’97')},47)
- point('Diary',395,203,291,326,diary,55)
+ point('Cassette',486,167,307,323,()=>{chime([440,554,659,740,659,554,494,440],.24);note('Side A · Summer ’97')},47)
+ point('Diary',395,213,291,326,diary,55)
  point('Teddy',582,322,241,382,()=>say('Mia','His name is Marmalade. He came on the train with me.'),39)
  point('Jump',459,391,241,382,bed,136)
  point('Window',180,124,187,344,windowLatch,123)
@@ -450,7 +452,7 @@ function routes(){
  point('Sitting room',407,144,158,288,()=>enter(8,352,404),55)
  point('Lane',53,360,82,362,()=>enter(11,285,417),39)
  point(tea||seenSunset?'Tea':breakfast?'Sit down':'Breakfast',321,315,143,352,sitDown,146)
- point('Stove',239,188,78,300,()=>{tone(820,1840,1.6);note('Time for a cuppa!')},45)
+ point('Stove',268,222,78,300,()=>{tone(820,1840,1.6);note('Time for a cuppa!')},45)
 
 
  }else if(r===6){
@@ -494,7 +496,7 @@ function enter(n,a,b){
  const shot={
   4:[interior,725,0,723,543],5:[interior,0,0,724,543],
   8:[interior,0,543,724,543],11:[interior,724,543,724,543],
-  9:[garden,0,0,750,543],12:[garden,750,0,698,543],
+  9:[garden,0,0,724,543],12:[garden,724,0,724,543],
   13:[garden,0,543,723,543],10:[garden,724,543,724,543]
  }[n]
  if(shot){
@@ -795,4 +797,3 @@ garden.src=yard
 interior.src=rooms
 home.src=inland
 pic.src=art
-

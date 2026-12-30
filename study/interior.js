@@ -2,6 +2,7 @@ import * as T from 'three'
 import {makeCast} from '../model.js'
 import {family} from '../family.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import {grounds} from './grounds.js'
 import summer from './summer.png'
 import paint from './paint.png'
 async function start(){
@@ -204,7 +205,7 @@ function finish(map,u=1,v=1,tint=0xffffff){
  return mat(tint,tex)
 }
 const roses=finish(paper,2,1.5),rug=finish(carpet,2,2,0xc9d7d0),stone=mat(0x806c58,plaster)
-const outdoor=[],curtains=[]
+const outdoor=[],curtains=[],cards=[],doorPanels=[]
 function outdoorPaint(color){
  const m=new T.MeshBasicMaterial({color});outdoor.push([m,m.color.clone()]);return m
 }
@@ -219,7 +220,7 @@ const [orchard,garden,kilim,boats]=[0,1,2,3].map(i=>texture(512,(p,n)=>{
 function viewPlane(map,x,y,z,w,h,yaw=0){
  const m=outdoorPaint(0xffffff);m.map=map
  const q=obj(new T.PlaneGeometry(w,h),m,x,y,z)
- q.rotation.y=yaw;q.castShadow=false
+ q.rotation.y=yaw;q.castShadow=false;cards.push(q)
 }
 for(const x of [2.1,7.9]){
  viewPlane(orchard,x+(x<5?-.36:.22),U+1.26,7.78,3.6,2.66,PI)
@@ -258,9 +259,11 @@ for(let y of [0,U]){
     if(y)wall(lo,z,.96,.45,2.05-.46,.46)
     else{wall(lo,z,.96,.45,1.85);sash(5,.94,.22,.96)}
    }else if(lo===4.52){
+    const doorStart=scene.children.length
     wall(lo,z,hi-lo,.09,2.05,0,green)
     for(let b of [.48,1.47])for(let x of [4.8,5.2])box(sage,x,b,z-.05,.33,.75,.03)
     box(brass,5,.95,z-.08,.28,.078,.025)
+    doorPanels.push(...scene.children.slice(doorStart))
    }else{
     wall(lo,z,hi-lo,.45,.9);sash((hi+lo)/2,y,z+.22,hi-lo,!!z)
    }
@@ -681,17 +684,25 @@ sunlight.shadow.mapSize.set(1536,1536)
 Object.assign(sunlight.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.1,far:20})
 sunlight.shadow.normalBias=.006;sunlight.shadow.bias=-.00019;sunlight.shadow.radius=3
 scene.add(sunlight,sunlight.target)
+const gardenSet=await grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster,woodgrain,carpet,cream,oak,walnut,green,sage,iron,ivory,brass,rnd,shade})
 const rooms={
+ I:['Front garden','HEJKLM',[12.12,2.55,18.85,5.29,3.18,6.37,49],[14.74,8.69,18.22,5.61,2.18,7.64,54]],
+ H:['Doorstep','FI',[5.47,1.04,11.263,5,1.254,7.6,55],[4.89,1.24,7.735,6.06,1.2,13.66,58]],
+ J:['Apple swing','I',[19.37,.86,21.59,17.78,1.308,17.93,55],[19.193,1.09,17.94,6,2.01,6.6,51]],
+ K:['Workshop','I',[17.66,1.543,8.67,22.005,1.306,1.191,51],[22.386,1.48,3.321,9.45,1.648,9.248,65]],
+ L:['Side yard','DI',[-1.716,1.51,1.29,-.85,1.1,5.157,62],[-2.109,1.26,9.55,-.502,1.55,4.96,61]],
+ M:['Drive','I',[24.71,1.47,16.289,25.185,1.065,23.68,49],[24.54,1.636,23.11,11.377,1.68,9.001,57]],
  A:['Mia’s room','B',[3.75,2.09,4.36,1.91,.76,6.06,61],[1.07,1.26,6.82,3.3,1.02,4.81,66],[2.12,6.56,2.28,5.3]],
  B:['Landing','ACF',[4.58,1.57,3.14,5.19,.92,5.38,69],[5,1.62,6.85,5,.87,3.11,57],[5,3.1,5,4.7]],
  C:['Tom & Lucy','B',[6.23,1.82,4.48,8.07,.96,5.73,67],[6.87,1.32,6.92,8.57,.98,4.67,61],[7.75,6.59,7.73,5.52]],
- D:['Kitchen','F',[2.085,1.586,3.938,2.076,.918,2.18,69],[3.86,1.56,3.68,1.51,.975,1.94,66],[2.825,1.055,2.08,2.65]],
- E:['Sitting room','F',[7.53,1.28,6.91,7.73,.94,4.53,64],[8.99,1.579,4.32,7.494,.827,6.189,69],[8.19,6.38,7.73,5.35]],
- F:['Hall','GEDB',[5,1.39,6.95,5,1.11,3.43,62],[5.15,1.52,3.23,4.88,.957,6.4,59],[4.87,3.62,5,5.24]],
+ D:['Kitchen','FL',[2.085,1.586,3.938,2.076,.918,2.18,69],[3.86,1.56,3.68,1.51,.975,1.94,66],[2.825,1.055,2.08,2.65]],
+ E:['Sitting room','FI',[7.53,1.28,6.91,7.73,.94,4.53,64],[8.99,1.579,4.32,7.494,.827,6.189,69],[8.19,6.38,7.73,5.35]],
+ F:['Hall','GEDBH',[5,1.39,6.95,5,1.11,3.43,62],[5.15,1.52,3.23,4.88,.957,6.4,59],[4.87,3.62,5,5.24]],
  G:['Snug','F',[3.76,1.6,4.32,1.67,.874,5.83,63],[1.01,1.12,6.86,2.044,1,4.29,63],[2.24,6.65,2.225,5.52]]
 }
 const bulbs=[]
 for(const [id,room] of Object.entries(rooms)){
+ if(!room[4])continue
  const [,,x,z]=room[4],y='ABC'.includes(id)?U:0,h=y+(id==='D'?1.748:2.02)
  cyl(iron,x,(y+2.3+h)/2,z,.008,y+2.3-h)
  cyl(id==='D'?gold:id==='F'?green:id==='A'?blue:ivory,x,h,z,.195,.138,.07)
@@ -705,7 +716,10 @@ for(let j=0;j<6;j++)box(blue,.065,.006,-.06+j*.02,.09,.002,.003,leaf)
 soft(0xe3bd4d,-.068,.006,.009,.064,.003,.068,.002,leaf)
 const clamp=T.MathUtils.clamp
 function lighting(){
- let [x,z,u,v]=rooms[view][4],y='ABC'.includes(view)?U:0
+ const outside=!rooms[view][4]
+ gardenSet.light(view,night)
+ for(const card of [...cards,...doorPanels])card.visible=!outside
+ let [x,z,u,v]=rooms[view][4]||[5,8,5,6],y='ABC'.includes(view)?U:0
  key.position.set(x,y+1.57,z);warm.position.set(u,y+(view==='D'?1.53:1.79),v)
  sunlight.position.set(7.78,8.1,13.75);sunlight.target.position.set(5,2,3.75)
  sunlight.intensity=night?0:2.65
@@ -713,6 +727,16 @@ function lighting(){
  sky.color.set(night?0x99b0e9:0xe5efff)
  scene.background.set(night?0x182845:0x9fdfff)
  for(let [m,c] of outdoor)m.color.copy(c).multiplyScalar(night?.048:1)
+ const half=outside?18:6
+ Object.assign(sunlight.shadow.camera,{left:-half,right:half,top:half,bottom:-half,far:outside?72:20})
+ sunlight.shadow.camera.updateProjectionMatrix()
+ if(outside){
+  sunlight.position.set(33,29,42);sunlight.target.position.set(10,1,10)
+  sunlight.intensity=night?.36:2.36;sky.intensity=night?.63:1.93
+  sky.color.set(night?0x8099dd:0xf3f9ff)
+  key.intensity=0;warm.intensity=night?4:1
+  if(view==='K'){key.position.set(22.36,1.96,1.68);key.intensity=night?3.47:4.3}
+ }
  for(let m of bulbs)m.color.set(night?0xffcf6d:0xffefd4)
 }
 function reset(){offset=lift=zoom=0}
@@ -725,17 +749,17 @@ function show(id){
   b.textContent=(id==='F'&&k==='B'?'Upstairs':id==='B'&&k==='F'?'Downstairs':rooms[k][0])+' →'
   b.onclick=()=>show(k);$('exits').append(b)
  }
- $('action').hidden=!'AED'.includes(id)
+ $('action').hidden=!'AEDJKM'.includes(id)
  update()
 }
 function update(){
- $('action').textContent=view==='A'?(open?'Close diary':'Open diary'):view==='E'?(on?'TV off':'TV on'):(cleared?'Lay table':'Clear plates')
+ $('action').textContent=gardenSet.labels()[view]||(view==='A'?(open?'Close diary':'Open diary'):view==='E'?(on?'TV off':'TV on'):(cleared?'Lay table':'Clear plates'))
  leaf.visible=open;diary.visible=!open
  crt.color.set(on?0xffffff:0x161a21)
 }
 for(const [k,r] of Object.entries(rooms))$('rooms').add(new Option(r[0],k))
 $('rooms').onchange=e=>show(e.target.value)
-$('action').onclick=()=>{if(view==='A')open=!open;else if(view==='E')on=!on;else cleared=!cleared;update()}
+$('action').onclick=()=>{if(!rooms[view][4])gardenSet.action(view);else if(view==='A')open=!open;else if(view==='E')on=!on;else cleared=!cleared;update()}
 $('reverse').onclick=()=>{angle=1-angle;reset()}
 $('reset').onclick=()=>{angle=0;reset()}
 $('light').onclick=()=>{night=!night;lighting();$('light').textContent=night?'Morning':'Evening'}
@@ -748,16 +772,18 @@ canvas.onpointermove=e=>{
 }
 canvas.onlostpointercapture=()=>drag=null
 canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom+e.deltaY*.025,-27,9)}
-show('A')
+show('I')
 function frame(ms){
  const t=ms/1000
+ gardenSet.tick(t)
  actors(t);fitActors()
  if(view==='E'&&on)broadcast(t)
  for(const [pos,rest,seed,geo] of curtains){
   for(let i=0;i<pos.count;i++)pos.setZ(i,.032*sin(rest[i*3]*67)+(.59-rest[i*3+1])**2*(-.049-.038*sin(t*1.75+seed+rest[i*3]*5)))
   pos.needsUpdate=true;geo.computeVertexNormals()
  }
- const [x,y,z,a,b,c,f]=rooms[view][angle+2],base='ABC'.includes(view)?U:0
+ const atBench=view==='K'&&!angle&&gardenSet.atBench()
+ const [x,y,z,a,b,c,f]=atBench?[22.33,1.53,2.881,22.319,1.077,-.312,48]:rooms[view][angle+2],base='ABC'.includes(view)?U:0
  cam.position.set(x,y+base,z)
  cam.lookAt(a,b+base,c)
  cam.rotateY(offset);cam.rotateX(lift)

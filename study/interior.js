@@ -41,15 +41,20 @@ function grain(p,n,intensity){
  }
  p.putImageData(d,0,0)
 }
+const cornish=texture(128,p=>{
+ p.fillStyle='#fff7d7';p.fillRect(0,0,128,128)
+ for(let j=0;j<5;j++){p.fillStyle='#467ea2';p.fillRect(0,j*26+4,128,11)}
+ wash(p,128,140,13,2)
+})
 const plaster=texture(128,(p,n)=>{
  p.fillStyle='#f6efdc';p.fillRect(0,0,n,n)
  for(let i=0;i<670;i++){p.fillStyle=rnd()<.5?'#a8815710':'#fffefb45';p.fillRect(rnd()*n,rnd()*n,rnd()*14,3+rnd()*9)}
- grain(p,n,11)
+ wash(p,n,320,12,5);grain(p,n,8)
 })
 const woodgrain=texture(128,(p,n)=>{
  p.fillStyle='#fff3dc';p.fillRect(0,0,n,n)
  for(let i=0;i<200;i++){p.fillStyle='#54251015';p.fillRect(rnd()*n,rnd()*n,10+rnd()*68,rnd()*2)}
- grain(p,n,12)
+ wash(p,n,120,31,2);grain(p,n,9)
 })
 const tiles=texture(512,(p,n)=>{
  p.fillStyle='#80543f';p.fillRect(0,0,n,n)
@@ -58,13 +63,13 @@ const tiles=texture(512,(p,n)=>{
   p.fillRect(i*64+1,j*64+1,62,62)
   p.fillStyle='#fff0b21f';p.fillRect(i*64+2,j*64+2,61,2)
  }
- grain(p,n,22)
+ wash(p,n,2600,20,6);grain(p,n,13)
 })
 tiles.repeat.set(2,2)
 const carpet=texture(128,(p,n)=>{p.fillStyle='#a39965';p.fillRect(0,0,n,n);grain(p,n,32)})
 carpet.repeat.set(5,5)
 function mat(color,map=null){return new T.MeshLambertMaterial({color,map})}
-const cream=mat(0xfff0cf,plaster),oak=mat(0x995e34,woodgrain),walnut=mat(0x58321f,woodgrain)
+const cream=mat(0xfff0cf,plaster),oak=mat(0x91613e,woodgrain),walnut=mat(0x58321f,woodgrain)
 const sage=mat(0x819985,woodgrain),green=mat(0x4b6b5d),ivory=mat(0xfff4d3),iron=mat(0x322e2b),gold=mat(0xe6ad47)
 const cube=new T.BoxGeometry(),mats=new Map()
 function obj(geo,m,x,y,z,parent=scene){
@@ -176,7 +181,7 @@ for(let i=0;i<4;i++){
  let z=-.8+i*.68
  cyl(i%2?0x809db4:ivory,4.24,2.64,z,.2,.48,.226)
  cyl(0x294f73,4.24,2.82,z,.226,.044)
- cyl(ivory,4.25,3.461,z,.14,.43,.282)
+ cyl(mat(0xffffff,cornish),4.25,3.461,z,.14,.43,.282)
 }
 
 // Partition with an open passage. A single continuous model stays in place.
@@ -203,10 +208,10 @@ box(walnut,-.955,.157,10.34,.091,.315,7.32)
 const tv=new T.Group();scene.add(tv);tv.position.set(.12,0,8.05);tv.rotation.y=.43
 function cabinet(m,x,y,z,w,h,d){return box(m,x,y,z,w,h,d,tv)}
 cabinet(walnut,0,.18,0,2.12,.29,1.24)
-cabinet(oak,0,.91,0,2.06,1.37,1.21)
-cabinet(oak,0,1.62,0,2.21,.116,1.36)
+cabinet(0x3e3f47,0,.91,0,2.06,1.37,1.21)
+cabinet(0x3e3f47,0,1.62,0,2.21,.116,1.36)
 cabinet(iron,0,.946,.62,1.89,1.18,.068)
-cabinet(0x817453,.723,.943,.666,.355,1.14,.068)
+cabinet(0x494758,.723,.943,.666,.355,1.14,.068)
 for(let j=0;j<2;j++)cabinet(iron,.723,1.28-j*.25,.722,.166,.153,.102)
 for(let j=0;j<7;j++)cabinet(iron,.723,.472+j*.05,.709,.255,.025,.035)
 const screen=texture(128,()=>{}),crt=new T.MeshBasicMaterial({map:screen})
@@ -243,14 +248,14 @@ vase(5,2.246,7.32)
 vase(3.954,1.838,1.33)
 box(walnut,2.26,.014,10.52,4.73,.023,2.99)
 box(0xe6bd84,2.26,.03,10.52,4.57,.013,2.88)
-box(0x86453b,2.26,.04,10.52,4.39,.011,2.73)
+box(0x853e44,2.26,.04,10.52,4.39,.011,2.73)
 for(let j=0;j<8;j++)box(0xb77350,.47+j*.515,.05,10.52,.29,.009,.29).rotation.y=.785
 // Outside both doors: dry stone wall, grass and deep apple foliage.
 const daylight=[]
 function bright(color){
  let m=new T.MeshBasicMaterial({color});daylight.push([m,m.color.clone()]);return m
 }
-box(bright(0xc3d45a),0,-.147,4,42,.19,44)
+box(bright(0xd4e978),0,-.147,4,42,.19,44)
 for(let [side,z] of [[-1,1],[1,10]]){
  const x=side*10
  let leaves=[0x3e7032,0x79a839,0xb7cb44,0x547c29].map(bright)
@@ -263,6 +268,191 @@ for(let [side,z] of [[-1,1],[1,10]]){
   }
  }
 }
+// Brush marks are authored in texture space, so they stay put when the camera moves.
+function wash(p,n,count,width,height){
+ for(let i=0;i<count;i++){
+  p.fillStyle=rnd()<.45?'#6538420d':'#ffffd419'
+  p.beginPath();p.ellipse(n*rnd(),n*rnd(),width*(.1+rnd()),height*(.2+rnd()),-.27+rnd()*.21,0,2*PI);p.fill()
+ }
+}
+function rose(p,x,y,s){
+ p.save();p.translate(x,y);p.scale(s,s)
+ for(let [u,v,a] of [[-9,5,.5],[8,-6,-.7],[9,5,.2],[-6,-8,1]]){
+  p.fillStyle='#788861';p.beginPath();p.ellipse(u,v,7,2.6,a,0,7);p.fill()
+ }
+ for(let [u,v,r,c] of [[0,1,7,'#a7474f'],[-3,-3,5,'#dc8076'],[3,0,4,'#e89a82'],[-1,0,3,'#ab494c'],[-2,-2,1.5,'#ffd6ae']]){
+  p.fillStyle=c;p.beginPath();p.arc(u,v,r,0,7);p.fill()
+ }
+ p.restore()
+}
+const paper=texture(256,(p,n)=>{
+ p.fillStyle='#f1e5bf';p.fillRect(0,0,n,n)
+ for(let i=0;i<4;i++){
+  p.fillStyle='#b5976230';p.fillRect(12+64*i,0,5,n);p.fillRect(21+64*i,0,1,n)
+  for(let j=0;j<3;j++)rose(p,46+64*i,20+85*j+i%2*39,.66)
+ }
+ wash(p,n,530,16,4);grain(p,n,9)
+})
+const splash=texture(256,p=>{
+ p.fillStyle='#897862';p.fillRect(0,0,256,256)
+ for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+  p.fillStyle=['#98af9d','#a1baac','#b6c4ae'][Math.floor(rnd()*3)]
+  p.fillRect(i*32+1,j*32+1,31,31)
+  p.fillStyle='#fffbd894';p.fillRect(i*32+2,j*32+2,28,2)
+ }
+ wash(p,256,300,18,4)
+})
+const seascape=texture(256,(p,n)=>{
+ p.fillStyle='#81b4c8';p.fillRect(0,0,n,n)
+ p.fillStyle='#4285a0';p.fillRect(0,125,n,131)
+ for(let i=0;i<40;i++){p.fillStyle='#fff1c690';p.fillRect(rnd()*256,128+rnd()*110,4+rnd()*40,2)}
+ for(let [x,y] of [[37,58],[66,45],[191,85]]){
+  p.fillStyle='#fff5dc';p.beginPath();p.ellipse(x,y,48,14,0,0,7);p.fill()
+ }
+ for(let [c,pts] of [['#495f57',[0,77,81,122,159,147,0,155]],['#ead491',[0,159,153,184,256,180,256,256,0,256]],['#506132',[0,174,124,207,256,192,256,256,0,256]]]){
+  p.fillStyle=c;p.beginPath();for(let j=0;j<pts.length;j+=2)p.lineTo(pts[j],pts[j+1]);p.fill()
+ }
+ p.fillStyle='#fff9da';p.fillRect(65,56,19,73)
+ p.fillStyle='#ae3a21';p.fillRect(62,53,25,10);p.fillRect(65,80,19,17)
+ wash(p,n,820,21,4);grain(p,n,12)
+})
+function print(x,y,z,w,h){
+ box(walnut,x,y,z,w,h,.084)
+ box(ivory,x,y,z+.05,w-.095,h-.095,.024)
+ box(mat(0xffffff,seascape),x,y,z+.07,w-.22,h-.21,.023)
+}
+function wallpaper(x,y,z,w,h,side=false){
+ const map=paper.clone();map.repeat.set(w/2.15,h/2.15);map.needsUpdate=true
+ const sheet=obj(new T.PlaneGeometry(w,h),mat(0xffffff,map),x,y,z)
+ if(side)sheet.rotation.y=PI/2
+ sheet.castShadow=false
+}
+wallpaper(-.24,2.4,6.748,1.52,4.8)
+wallpaper(5.06,2.4,6.748,1.88,4.8)
+wallpaper(2.32,4.4,6.748,3.6,.8)
+wallpaper(-.991,2.4,10.25,7.3,4.8,true)
+print(5.07,3.35,6.81,1.34,1.05)
+print(.69,2.85,-2.91,.68,.9)
+box(ivory,2.5,4.57,6.83,7,.13,.19)
+box(ivory,-.91,4.57,10.25,.18,.13,7.31)
+box(oak,-.93,1.31,10.25,.14,.09,7.31)
+// Video recorder, eject button, green display and a pair of rental tapes.
+cabinet(0x292838,0,.16,.14,1.91,.32,1.09)
+cabinet(0x10131c,-.26,.2,.697,.97,.083,.03)
+cabinet(0x77b896,.56,.2,.697,.22,.055,.03)
+for(let j=0;j<2;j++){
+ cabinet(j?0x285279:0x9e4836,-.48,1.734+j*.103,0,.76,.1,.56)
+ cabinet(ivory,-.46,1.734+j*.103,.284,.45,.068,.012)
+}
+// Blue banded pottery, range tiles and a tea towel.
+const china=mat(0xffffff,cornish)
+
+box(mat(0xffffff,splash),-1.45,2.57,-2.523,2.87,1.79,.025)
+for(let j=0;j<3;j++){
+ const x=-2.61+j*.61
+ cyl(china,x,3.902,-2.01,.162,.415)
+ cyl(oak,x,4.126,-2.01,.179,.052)
+ blob(walnut,x,4.18,-2.01,.048)
+}
+const linen=texture(128,p=>{
+ p.fillStyle='#eee4cc';p.fillRect(0,0,128,128)
+ for(let j=0;j<128;j+=4){p.fillStyle='rgba(64,35,23,'+(.1+.09*sin(j*.2))+')';p.fillRect(j,0,4,128)}
+ for(let i of [9,15,108,115]){p.fillStyle='#af4941';p.fillRect(i,0,3,128);p.fillRect(0,i,128,3)}
+})
+box(mat(0xffffff,linen),-2.43,1.267,-1.098,.61,.8,.051)
+for(let i=0;i<8;i++){
+ for(const x of [1.74,2.7])box(0xc59554,x,.161+i*.29,-.906-i*.238,.038,.319,.026)
+}
+for(let s of [-1,1]){
+ const x=-3.64+s*.159
+ cyl(green,x,.35,-1.78,.127,.61,.148)
+ cyl(walnut,x,.657,-1.78,.123,.014)
+ blob(green,x,.123,-1.65,.148,.124,.257)
+}
+// Light falling off at edges of fixed furniture and inside recesses.
+// Bake once into subdivided mesh colours. No screen-space darkening on moving figures.
+function bake(){
+ const solids=scene.children.filter(q=>q.geometry===cube && !q.material.isMeshBasicMaterial && q.scale.length()>.48)
+ const bounds=solids.map(q=>new T.Box3().setFromObject(q))
+ const v=new T.Vector3(),n=new T.Vector3(),cache=new Map()
+ for(const q of [...solids,...scene.children.filter(q=>q.geometry?.type==='PlaneGeometry'&&!q.material.transparent)]){
+  const plane=q.geometry!==cube
+  const cuts=x=>Math.min(58,Math.ceil(x*7))
+  const g=q.geometry=plane?new T.PlaneGeometry(q.geometry.parameters.width,q.geometry.parameters.height,32,32):new T.BoxGeometry(1,1,1,...q.scale.toArray().map(cuts))
+  const {position,normal}=g.attributes,colors=[]
+  q.updateMatrixWorld()
+  const local=bounds.filter((b,i)=>solids[i]!==q&&b.distanceToPoint(q.position)<q.scale.length()/2+(plane?6:1))
+  for(let i=0;i<position.count;i++){
+   v.fromBufferAttribute(position,i).applyMatrix4(q.matrixWorld)
+   n.fromBufferAttribute(normal,i).applyQuaternion(q.quaternion)
+   let occlusion=0
+   for(const b of local){
+    const ahead=(n.x>0?b.max.x-v.x:v.x-b.min.x)*Math.abs(n.x)+(n.y>0?b.max.y-v.y:v.y-b.min.y)*Math.abs(n.y)+(n.z>0?b.max.z-v.z:v.z-b.min.z)*Math.abs(n.z)
+    if(ahead<.025)continue
+    const d=b.distanceToPoint(v)
+    if(d<1.1)occlusion+=Math.min(1,ahead*2.8)*Math.exp(-4*d)
+   }
+   const a=Math.exp(-.55*Math.min(2.6,occlusion))
+   const bounce=.63+.31*sin(Math.min(4.8,v.y)*.72)
+   colors.push(a*bounce,a*bounce*.97+.018,a*bounce*.91+.068)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  if(!cache.has(q.material)){const m=q.material.clone();m.vertexColors=true;cache.set(q.material,m)}
+  q.material=cache.get(q.material)
+ }
+}
+bake()
+// Finish the checks with woven pinstripes and soft contact marks.
+const fabrics=new Set()
+rig.traverse(q=>{
+ const cloth=q.material?.map
+ if(!cloth?.isCanvasTexture||fabrics.has(cloth)||cloth.repeat.y!==1.7)return
+ fabrics.add(cloth)
+ const p=cloth.image.getContext('2d')
+ p.fillStyle='#ffefc574';p.fillRect(0,0,256,256)
+ for(let i=0;i<256;i+=32){
+  p.fillStyle='#49677799';p.fillRect(i,0,2,256);p.fillRect(0,i,256,2)
+  p.fillStyle='#fff9dcaa';p.fillRect(i+3,0,1,256);p.fillRect(0,i+3,256,1)
+ }
+ wash(p,256,830,12,3);grain(p,256,21)
+ cloth.needsUpdate=true
+})
+function contact(parent,x,y,z,w,d){
+ const m=new T.MeshBasicMaterial({map:shadow,transparent:true,opacity:.71,depthWrite:false})
+ const patch=obj(new T.PlaneGeometry(w,d),m,x,y,z,parent)
+ patch.rotation.x=-PI/2;patch.castShadow=false
+}
+const marks=[]
+rig.traverse(q=>{
+ if(!q.isMesh)return
+ const {x,y,z}=q.position
+ if(q.geometry.type==='CylinderGeometry'&&Math.abs(y-.984)<.001)marks.push([q.parent,x,.964,z,.94,.92])
+ if(q.geometry.type==='CylinderGeometry'&&Math.abs(y-1.08)<.001)marks.push([q.parent,x,.965,z,.38,.36])
+ if(q.material.color.getHex()===0xa71e32)marks.push([q.parent,0,.006,0,.45,.43])
+})
+marks.forEach(args=>contact(...args))
+contact(scene,0,.965,2.04,.74,.64)
+shade(-3.64,-1.71,1.1,.7)
+shade(.19,8.54,3.16,1.6,.012,1)
+shade(5,7.86,2.8,1.35)
+// The morning paper at the spare end of the table.
+const news=texture(256,p=>{
+ p.fillStyle='#dfdcc5';p.fillRect(0,0,256,256)
+ p.fillStyle='#383437';p.font='bold 26px Georgia';p.fillText('The Cornish Post',9,30,236)
+ p.fillRect(9,36,238,3)
+ p.font='bold 14px Georgia';p.fillText('REGATTA WEEK',10,55)
+ p.drawImage(seascape.image,10,62,150,82)
+ for(let i=0;i<3;i++)for(let j=0;j<37;j++){
+  if(i<2&&j<18)continue
+  p.fillStyle='#665c51';p.fillRect(10+80*i,47+j*5.5,55+rnd()*20,2)
+ }
+ grain(p,256,21)
+})
+const paperPile=new T.Group();scene.add(paperPile)
+paperPile.position.set(-.35,.98,4.38);paperPile.rotation.y=-.19
+box(0xbab197,0,-.008,0,.92,.018,.86,paperPile)
+box(mat(0xffffff,news),0,.006,0,.92,.011,.86,paperPile)
+contact(paperPile,.02,-.016,.02,1.49,1.35)
 const pendants=[]
 function pendant(x,y,z){
  cyl(iron,x,(4.81+y)/2,z,.022,4.81-y)
@@ -272,13 +462,13 @@ function pendant(x,y,z){
  const bulb=new T.MeshBasicMaterial({color:0xffedb7})
  cyl(bulb,x,y-.177,z,.512,.025)
  blob(bulb,x,y-.245,z,.107)
- const point=new T.PointLight(0xffbb65,6,8,1.6)
+ const point=new T.PointLight(0xffca86,6,8,1.6)
  point.position.set(x,y-.45,z);scene.add(point)
  pendants.push([enamel,bulb,point])
 }
 pendant(0,3.29,1.37)
 pendant(2.89,3.63,9.24)
-const sky=new T.HemisphereLight(0xfffaff,0xd6a481,1.51)
+const sky=new T.HemisphereLight(0xfffaff,0xcdad9a,1.51)
 const sun=new T.DirectionalLight(0xffe7af,3.34)
 sun.position.set(-10.5,7.2,2.06);sun.target.position.set(0,0,1.2)
 sun.castShadow=true
@@ -290,10 +480,10 @@ const west=new T.PointLight(0xffedcd,22,11,1.65);west.position.set(-4.13,2.83,.8
 scene.add(sky,sun,sun.target,east,west)
 function lighting(){
  scene.background.set(night?0x243957:0xb8def0)
- sky.color.set(night?0x9bb1d7:0xfffaff);sky.intensity=night?.66:1.51
- sun.intensity=night?.18:3.34;east.intensity=night?2:30;west.intensity=night?2:22
+ sky.color.set(night?0x9bb1d7:0xe2edff);sky.intensity=night?.54:1.23
+ sun.intensity=night?.18:3.34;east.intensity=night?1:40;west.intensity=night?1:32
  for(const [m,base] of daylight)m.color.copy(base).multiplyScalar(night?.07:1)
- for(const [m,b,l] of pendants){m.emissive.set(night?0x7f3904:0x482208);l.intensity=night?12:4;b.color.set(night?0xffeca3:0xffeec1)}
+ for(const [m,b,l] of pendants){m.emissive.set(night?0x7f3904:0x482208);l.intensity=night?13:3;b.color.set(night?0xffeca3:0xffeec1)}
 }
 function broadcast(t){
  let p=screen.image.getContext('2d')

@@ -66,7 +66,7 @@ export function model(canvas){
   return {root,body,head,legs,arms,net,eyes,mouth,shade}
  }
  const kid=child(false),friend=child(true)
- let angle=2.8
+ let angle=2.8,lastArrival=-1
  function draw(g,x,y,size,dir,walk,t,swing,net,chat){
   const ray=new V(x/50-1,1-y/50,.5).unproject(cam).normalize()
   g.root.position.copy(ray.multiplyScalar(-1/ray.y))
@@ -89,7 +89,13 @@ export function model(canvas){
  return function({house={},x,y,dx,dy,walk,time,swing,net,boy,portrait,pitch,size,warm,jump,jumpingNow}){
   cam.rotation.x=-pitch;cam.updateMatrixWorld()
   sun.color.set(warm?0xffaa69:0xfff3de);sky.intensity=warm?1.04:1.76
+  if(house.evening){
+   const outdoor=[9,11,13,18].includes(house.r)
+   sun.intensity=outdoor?.52:1.72
+   if(outdoor){sun.color.set(0xa2baff);sky.intensity=.62}
+  }else sun.intensity=2.1
   kid.root.visible=!portrait;friend.root.visible=!!boy||portrait
+  if(lastArrival!==house.arrival){lastArrival=house.arrival;angle=house.entryAngle}
   if(walk)angle=Math.atan2(dx,dy)
   if(portrait){
    cam.rotation.x=-.12;cam.updateMatrixWorld()
@@ -103,4 +109,3 @@ export function model(canvas){
   renderer.render(scene,cam)
  }
 }
-

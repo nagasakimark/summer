@@ -83,7 +83,7 @@ export function family({scene,group,mesh,ball,tube,child,draw}){
   cast.forEach((g,i)=>{
    g.root.visible=false
    if(kitchen){
-    let here=!!meal||(!cleared&&i>0)
+    let here=!!meal||(state.familyHome&&i>0)
     g.chair.visible=true
     if(!here)return
     kid.root.visible=!meal
@@ -107,12 +107,14 @@ export function family({scene,group,mesh,ball,tube,child,draw}){
    if(seated)g.legs.forEach((l,j)=>l.rotation.x+=.2*Math.sin(t*3+j*3))
    return g
   }
-  if(r===8)place(2,35,101,.20,-2.16,true)
-  if(r===10)place(1,76,84,.15,-.92,false)
-  if(r===11&&!tea)place(1,46,56,.083,.42,false)
+  if(r===8&&!state.familyHome&&!state.ate)place(2,35,101,.20,-2.16,true)
+  if(r===10&&!state.familyHome&&!state.ate)place(1,76,84,.15,-.92,false)
+
+  if(state.ate&&r===9)place(2,42,61,.044,.24,true)
+  if(state.ate&&r===13)place(2,52,89,.077,.24,true)
   if(r===12||r===13){
    kid.root.visible=false
-   if(r===12){place(2,48,92,.213,.23,true);place(0,63,92,.229,-.37,true)}
+   if(r===12){if(state.ate)place(2,48,92,.213,.23,true);place(0,63,92,.229,-.37,true)}
    else{
     let g=place(0,60,99,.304,-1.16,true)
     const pivot=g.root.position.clone()

@@ -1,7 +1,7 @@
-import {rooms as house,doors,paintRoom,light,exterior,clock,period} from './cottage.js'
-import corridors from './passage.png'
-import approaches from './threshold.png'
-const passage=new Image(),threshold=new Image()
+import {rooms as house,doors,clock,period} from './cottage.js'
+import {start} from './study/interior.js'
+import {views,starts,position,nearest,walkPath,inside} from './walk.js'
+let cottage
 import art from './village.png'
 import inland from './home.png'
 const home=new Image()
@@ -64,12 +64,6 @@ function postbox(){
 }
 
 function details(){
- if(r===4&&t-jumping<2.52){
- const q=(t-jumping-.315)/.63
- let squash=5*Math.max(0,1-Math.abs(q-Math.round(q))*7)
- ctx.drawImage(plate,363,372,190,95,363,372+squash,190,95-squash)
- }
-
  if(r===7){
  for(let i=0;i<55;i++){
  let a=80+sin(i*27)*i*.77,b=202+i*1.48+sin(i+t*1.4)
@@ -127,18 +121,15 @@ function notebook(){
  'Walk up the lane. Look for a butterfly.',
  'Left to the cottage, right to the pier. Walk towards me for the beach.',
  'Go to the blue box. Pull when the line dips! Walk back down the pier to leave.',
- 'Try the sandcastle and the sea. Head up the coast path for sunset.', 'The blue diary is on the desk. Tap the bottom left for the kitchen.', 'Tap the table to sit down. The garden is on the left.', 'Tap the bend to watch the sunset. The gate leads back to the cove.', 'Head home for tea at the bottom of the path.', 'Tap the TV to change channels. The kitchen is behind you.', 'Tom is in the shed. The drive leads to the lane. Come back at dusk.', 'Look at the model boat on the workbench. The door leads outside.','The gate leads to the lane.','Sit with Lucy or try the swing.','Tap the swing to go higher.'
+ 'Try the sandcastle and the sea. Head up the coast path for sunset.', 'The blue diary is on the desk. Go through the landing and hall to the kitchen.', 'Tap the table to sit down. The garden is on the left.', 'Tap the bend to watch the sunset. The gate leads back to the cove.', 'Head home for tea at the bottom of the path.', 'Tap the TV to change channels. The kitchen is behind you.', 'Tom is in the shed. The drive leads to the lane. Come back at dusk.', 'Look at the model boat on the workbench. The door leads outside.','The gate leads to the lane.','Sit with Lucy or try the swing.','Tap the swing to go higher.'
  ][r])+'\n\n'+(mem.join(' ')||'My first day in Cornwall.')+'\n\nTap a place or use the arrow keys. Space to act. H shows places.',[['Back'],...(house[r]?[['Wait here',waitHere]]:[]),['Show places',()=>{help=true}],[mute?'Sound on':'Sound off',()=>{mute=!mute;notebook()}]],true)
 }
 $('book').onclick=notebook
-import rooms from './inside.png'
-import yard from './outside.png'
-const garden=new Image()
 import pictures from './pictures.png'
-const interior=new Image(),desk=$('desk'),write=$('write'),saveKey='willowbay.house.1'
+const desk=$('desk'),write=$('write'),saveKey='willowbay.house.1'
 let jumping=-10,tv=0,breeze=true,ate=false,meal=false,pages=[],current=0,ball=-10,tools=false,carved=false,night=false
 function storeDay(){
- try{localStorage.setItem(saveKey,JSON.stringify({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called,jam,breakfast,minutes,watered,room:r,px:x,py:y}))}
+ try{localStorage.setItem(saveKey,JSON.stringify({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called,jam,breakfast,minutes,watered,room:r,px:x,py:y,plan:3}))}
  catch{note('This browser cannot save the diary.')}
 }
 function restore(){
@@ -147,7 +138,7 @@ function restore(){
  ;({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called,jam,breakfast}=day)
  minutes=day.minutes??(night?1320:seenSunset?1245:ate?1170:breakfast?540:450)
  watered=!!day.watered
- if(house[day.room]&&Number.isFinite(day.px)&&Number.isFinite(day.py))resume=[day.room,day.px,day.py]
+ if(house[day.room]&&Number.isFinite(day.px)&&Number.isFinite(day.py))resume=[day.room,...(day.plan===3?[day.px,day.py]:starts[day.room])]
  return true}catch{return false}
 }
 function pageButton(q,fn){
@@ -227,7 +218,7 @@ function fadeMeal(done){
 function finishTea(){
  fadeMeal(()=>{
   ate=true;advance(0,1170);remember('I ate with my family.')
-  say('Lucy','Can we sit outside?',[['Yes!',()=>{leave();follow([8,16,12])}],['Up to bed',()=>{leave();follow([14,4])}],['Later',leave]])
+  say('Lucy','Can we sit outside?',[['Yes!',()=>{leave();follow([16,12])}],['Up to bed',()=>{leave();follow([16,14,4])}],['Later',leave]])
  })
 }
 let escort=[]
@@ -240,7 +231,7 @@ function nextDoor(){
  const d=doors.find(pair=>pair.some(e=>e[0]===r)&&pair.some(e=>e[0]===id))
  if(!d){escort=[];return}
  const from=d.find(e=>e[0]===r)
- go(from[4],from[5],()=>{cross(d.find(e=>e[0]===id));if(escort.length)nextDoor()})
+ go(...position(r,from[1],id).slice(0,2),()=>{cross(d.find(e=>e[0]===id));if(escort.length)nextDoor()})
 }
 function leave(){meal=false;storeDay();showUntil=t+3;routes()}
 
@@ -255,117 +246,7 @@ function channel(n){
  tv=n;storeDay();tone(500,90,.09)
  if(n){note(['','Sunny spells in Cornwall','City 1 – 0 United','The harbour race'][n]);chime([392,523,659],.17)}
 }
-function curtain(x,y,h,dir){
- for(let j=0;j<h;j+=2){
-  let k=j/h,shift=dir*k*k*(9+(breeze?10*sin(t*1.85-k*2)+5*sin(t*3+k*4):0))
-  for(let i=0;i<30;i++){
-   let v=sin(i*.62+k*.7)
-   ctx.fillStyle=i%8===0||j%10<2?'#f5f0d6':v>.4?'#87bdd2':v<-.45?'#416889':'#628fa9'
-   ctx.fillRect(x+shift+i*(1+k*.3),y+j+v*1.6,2,3)
-  }
- }
-}
 function roomFX(){
- if(r===4){
- // Marmalade sits against the pillow.
- for(let k of [-1,1]){
-  ellipse(ctx,584+k*13,299,7,8,'#8d5028')
-  ellipse(ctx,584+k*15,329,8,11,'#a86731')
- }
- ellipse(ctx,584,326,16,18,'#955628')
- ellipse(ctx,584,309,18,16,'#b87739')
- for(let k of [-1,1]){
-  ellipse(ctx,584+k*7,306,2,2,'#321f1a')
-  ellipse(ctx,584+k*11,340,9,7,'#c2874f')
- }
- ellipse(ctx,584,315,9,6,'#e4b674');ellipse(ctx,584,311,4,3,'#351e11')
- curtain(19,64,175,1);curtain(309,24,157,-1)
- ctx.save();ctx.transform(.88,-.21,.4,.49,364,209)
- ctx.fillStyle='#352a2a';ctx.fillRect(0,4,62,48)
- ctx.fillStyle='#fff2c7';ctx.fillRect(0,2,62,46)
- ctx.fillStyle='#205479';ctx.fillRect(0,0,62,44)
- ctx.fillStyle='#fff0ba';ctx.fillRect(9,7,41,19)
- ctx.fillStyle='#244053';ctx.font='italic bold 12px Georgia';ctx.fillText('Mia',17,21)
- if(pages.length){ctx.fillStyle='#c23729';ctx.fillRect(46,38,5,19)}
- ctx.restore()
- ctx.save();ctx.translate(451,166);ctx.transform(1,-.17,0,1,0,0);ctx.translate(-451,-140)
- path(ctx,[[451,140],[458,135],[516,135],[510,140]],'#706252')
- path(ctx,[[510,140],[516,135],[516,173],[510,178]],'#141016')
- path(ctx,[[463,135],[463,126],[503,126],[503,135]],'#282329',3)
- ctx.fillStyle='#201f24';ctx.fillRect(451,140,59,38)
- for(let a of [463,497])ellipse(ctx,a,161,10,11,'#39383d')
- ctx.fillStyle='#bcad99';ctx.fillRect(475,156,11,8);ctx.restore()
- for(let j=0;j<Math.min(3,shell.toString(2).split('1').length-1);j++)ellipse(ctx,357+j*11,195,5,3,'#fff3dc')
- if(carved)paperBoat(432,199,'#b65336')
- for(let j=0;j<18;j++)ellipse(ctx,221+sin(t*.4+j)*57,305+(t*6+j*31)%112,.85,.85,'#fffde7a3')
- }
- if(r===5)ellipse(ctx,320,434,174,132,'#180d1977')
- if(r===8){
- ctx.save();ctx.translate(234,79);ellipse(ctx,0,0,23,23,'#e0cba6')
- for(let i=0;i<12;i++){ctx.rotate(PI/6);path(ctx,[[0,-20],[0,-22]],'#382718',2)}
- ctx.rotate(minutes*PI/360);path(ctx,[[0,2],[0,-13]],'#382718',2.6)
- ctx.rotate(minutes*PI/30-minutes*PI/360);path(ctx,[[0,3],[0,-19]],'#382718',1.6);ctx.restore()
-
-
- if(tv){
- ctx.save();ctx.translate(95,292);ctx.scale(.81,.86);ctx.beginPath();ctx.roundRect(0,0,104,75,9);ctx.clip()
- ctx.fillStyle=tv===2?'#639849':'#68abd4';ctx.fillRect(0,0,104,75)
- if(tv===1){
- ellipse(ctx,78,18,12,12,'#ffe266')
- for(let i=0;i<4;i++)ellipse(ctx,(t*9+i*9)%144-18,24+sin(i)*3,13,7,'white')
- path(ctx,[[0,51],[23,39],[53,45],[88,34],[104,38],[104,75],[0,75]],'#72a359')
- }else if(tv===2){
- path(ctx,[[52,0],[52,75]],'white',1)
- for(let i=0;i<8;i++)ellipse(ctx,14+i*11+5*sin(i+t*3),15+(i*19)%42,3,5,i%2?'#ff4125':'#243f93')
- ellipse(ctx,50+38*sin(t*2),34+18*cos(t*3),3,3,'white')
- }else{
- ctx.fillStyle='#224d92';ctx.fillRect(0,40,104,35)
- paperBoat((t*16)%148-22,48+sin(t*4)*2,'#da4633')
- }
- ctx.fillStyle='#102344cc';ctx.fillRect(0,59,104,16);ctx.fillStyle='white';ctx.font='bold 10px Arial';ctx.fillText(['','SUNNY    23°C','CITY   1 – 0   UTD','LIVE    REGATTA'][tv],6,70)
- ctx.fillStyle='#09294d29';for(let i=0;i<76;i+=3)ctx.fillRect(0,i,104,1)
- ctx.restore()
- }}
- if(r===9){
- let k=clamp((t-ball)/1.85,0,1),a=375-110*sin(k*PI),b=309-36*sin(k*PI)
- ellipse(ctx,a,b+8,12,4,'#08231263')
- ctx.save();ctx.translate(a,b-46*Math.abs(sin(k*PI*2)));ctx.rotate(k*PI*4)
- ellipse(ctx,0,0,9,9,'#eee8cf')
- for(let j=0;j<5;j++)ellipse(ctx,7*cos(j*1.257),7*sin(j*1.257),2,2,'#312a2a')
- ellipse(ctx,0,0,3,3,'#312a2a');ctx.restore()
- }
- if(r===10){
- paperBoat(306,183,carved?'#be4235':'#ceb289')
- if(tools)ellipse(ctx,461,192,12,5,'#ba3029')
- }
- if(r===9){
-  // A short washing line behind the house, tied to the garden post.
-  path(ctx,[[420,194],[420,128]],'#513c2a',3)
-  path(ctx,[[357,121],[390,135],[420,130]],'#483322',1.25)
-  for(let i=0;i<2;i++){
-   let u=372+17*i,v=128+5*i,w=2*sin(t*2+i)
-   path(ctx,[[u,v],[u+12,v+2],[u+12+w,v+18],[u+w,v+16]],i?'#a94534':'#f7f1d4')
-  }
- }
- if(minutes<1170&&(r===11||r===9))for(let i=0;i<12;i++){
- let a=137+(i*71+t*11)%450,b=145+sin(i*7+t*.73)*94
- ellipse(ctx,a,b,1.6+.7*sin(t*4+i),1,'#fff7a7ae')
- }
- if(r===9){
-  const drift=2*sin(t*1.7)
-  for(let u of [479,501])path(ctx,[[u,301],[u+drift,364]],'#765532',1.5)
-  path(ctx,[[476+drift,364],[504+drift,364]],'#734427',4)
- }
- if(r===18){
-  if(watered)ellipse(ctx,73,379,30,7,'#94afb3')
-  if(t-drip<2)path(ctx,[[77,322],[76,376]],'#cbefffbb',3)
-  else ellipse(ctx,77,323+53*Math.pow((t%2)/2,7),1.4,2,'#c6ecf4')
- }
- if(r===14){
-  fg.save();fg.beginPath();fg.moveTo(0,413);fg.lineTo(179,363);fg.lineTo(185,480);fg.lineTo(0,480);fg.clip();fg.drawImage(plate,0,0);if(minutes>=1170){fg.fillStyle="#0b1029ac";fg.fillRect(0,0,640,480)}fg.restore()
- }
- light(ctx,r,minutes,t,ate,plate)
- exterior(ctx,r,minutes)
  if(house[r]&&t-arrival<.18){
   fg.fillStyle='rgba(14,22,30,'+(.48*(1-(t-arrival)/.18))+')'
   fg.fillRect(0,0,640,480)
@@ -407,7 +288,7 @@ function houseDoors(){
   const walk=()=>cross(to)
   point(name,a,b,u,v,to[0]===15?()=>{tone(186,89,.12);tone(186,89,.12,.025,.17)
    say('Mia','Can I come in?',[[minutes<1275?'Go in':'Look in quietly',walk],['Later']])
-  }:walk,radius)
+  }:walk,radius,to[0])
  }
 }
 function extraRoutes(){
@@ -501,7 +382,11 @@ function throwStone(u=369,v=65){
  }
  remember('I skimmed a stone.')
 }
-function point(name,a,b,u,v,fn,rad=43){points.push({name,a,b,u,v,fn,rad})}
+function point(name,a,b,u,v,fn,rad=43,target){
+ const mark=house[r]?position(r,name,target):null
+ if(mark){[u,v]=nearest(r,mark[0],mark[1]);rad=Math.min(58,rad)}
+ points.push({name,a,b,u,v,fn,rad,mark,target})
+}
 function routes(){
  points=[]
  houseDoors()
@@ -547,8 +432,9 @@ function routes(){
  point('Skim',339,175,338,260,()=>throwStone(),100)
  shells.forEach(([a,b],i)=>{if(!(shell&(1<<i)))point('Shell',a,b,a-16,b,gather.bind(null,i),30)})
  }
+ tips.classList.toggle('home',!!house[r])
  tips.replaceChildren()
- for(let p of points){let e=document.createElement('button');e.style.left=p.a/6.4+'%';e.style.top=p.b/4.8+'%';e.textContent=p.name;e.onclick=()=>approach(p);tips.append(e)}
+ for(let p of points){let e=document.createElement('button');e.style.left=p.a/6.4+'%';e.style.top=p.b/4.8+'%';e.textContent=p.name;if(p.target!==undefined)e.className="exit";e.onclick=()=>approach(p);tips.append(e)}
 }
 function enter(n,a,b,resuming=false){
  const prior=r
@@ -557,9 +443,10 @@ function enter(n,a,b,resuming=false){
  if(started&&!resuming&&prior!==n)minutes=Math.min(1320,minutes+(house[n]&&house[prior]?2:10))
  r=n;x=a;y=b;dest=null;keys={};help=false;line=null;foot=[];rings=[];stones=[];nearby=null
  arrival=t
+ $('cottage').hidden=!house[n];$('kid').hidden=!!house[n]
  if(house[n]){
-  paintRoom(still,[interior,garden,passage,threshold],n)
-  ;[x,y]=bounds(a,b)
+  const mark=resuming?[a,b]:entry?position(n,'',prior):starts[n]
+  ;[x,y]=nearest(n,mark[0],mark[1])
  }else{
   let img=n>=4?home:pic,w=img.width/2,h=img.height/2
   still.drawImage(img,n%2*w+2,Math.floor(n%4/2)*h+2,w-4,h-4,0,0,640,480)
@@ -581,30 +468,26 @@ function bounds(a,b){
  let left=b<282?518-(b-228)*1.52:b<345?436-(b-282)*3.1:b<400?240-(b-345)*4:22
  return [clamp(a,left,Math.min(590,555+(b-228)*.7)),b]
  }
- if(r===4)return [clamp(a,130,b>370?243:309),clamp(b,335,469)]
- if(r===5)return [clamp(a,64,160),clamp(b,289,467)]
- if(r===8)return [clamp(a,265,531),clamp(b,395,467)]
- if(r===9)return [clamp(a,b<278?381:185,b>266?466:550),clamp(b,210,452)]
- if(r===10)return [clamp(a,107,437),clamp(b,321,479)]
- if(r===11)return [clamp(a,246,329),clamp(b,187,461)]
- if(seated())return [320,390]
- if(r===14)return [clamp(a,234,447),clamp(b,278,461)]
- if(r===15)return [clamp(a,122,418),clamp(b,409,462)]
- if(r===16)return [clamp(a,211,451),clamp(b,370,462)]
- if(r===17)return [clamp(a,214,410),clamp(b,381,464)]
- if(r===18)return [clamp(a,190,442),clamp(b,260,465)]
  if(r>=6){b=clamp(b,218,470);return [trail(b),b]}
  if(r===1)return [clamp(a,9,631),clamp(b,397,471)]
  if(r===2){b=clamp(b,82,473);return [clamp(a,Math.max(10,540-1.28*b),603-.63*b),b]}
  return [clamp(a,101,630),clamp(b,227,469)]
 }
-function go(a,b,fn){let [u,v]=bounds(a,b)
- if(r===9&&((x<381&&v<278)||(y<278&&u<381)||(x>466&&v>266)||(y>266&&u>466))){
-  const viaTop=x>466||u>466&&x>=381
-  dest={u:405,v:viaTop?246:298,fn:()=>go(u,v,fn)}
- }else if(r===4&&((x>243&&v>370)||(y>370&&u>243))){
-  dest={u:226,v:353,fn:()=>go(u,v,fn)}
- }else dest={u,v,fn};keys={};help=false;showUntil=0}
+function go(a,b,fn){
+ keys={};help=false;showUntil=0
+ if(house[r]){
+  if(seated()){fn?.();return}
+  const route=walkPath(r,x,y,...nearest(r,a,b))
+  function stepTo(){
+   if(!route.length){dest=null;fn?.();return}
+   const [u,v]=route.shift()
+   dest={u,v,fn:stepTo}
+  }
+  stepTo()
+ }else{
+  const [u,v]=bounds(a,b);dest={u,v,fn}
+ }
+}
 function approach(p){
  escort=[]
  if(!panel.hidden||afterFade)return
@@ -628,10 +511,13 @@ main.onpointerdown=e=>{
  if(line)return pull()
  let rect=main.getBoundingClientRect(),a=(e.clientX-rect.x)*640/rect.width,b=(e.clientY-rect.y)*480/rect.height
  if(race)return push(a,b)
- if(r===5&&a>151&&a<528&&b>243)return approach(points.at(-1))
- if(r===4&&b>417&&a<278)return approach(points[0])
- if(r===5&&b>432&&a<151)return approach(points.find(p=>p.name==='Sitting room ↓'))
- if(r===13&&(a>351||b>332&&a>185))return approach(points[1])
+ if(house[r]){
+  const hit=cottage.tap(a,b,points)
+  if(Array.isArray(hit)){if(!seated())go(...hit);else help=true}
+  else if(hit)approach(hit)
+  else help=true
+  return
+ }
  if(r===6&&b<255)return approach(points[1])
  if(r===7&&b>360)return approach(points[0])
  if(!r&&!caught&&hypot(a-bug()[0],b-bug()[1])<44)return approach(points.at(-1))
@@ -659,6 +545,25 @@ function move(dt){
  moving=false
  if(afterFade||!desk.hidden||t-jumping<2.52||!started||!panel.hidden||line||race)return
  let a=+!!keys.ArrowRight-!!keys.ArrowLeft,b=+!!keys.ArrowDown-!!keys.ArrowUp
+ if(house[r]){
+  if(seated())return
+  if(dest){a=dest.u-x;b=dest.v-y}
+  else [a,b]=cottage.direction(a,b)
+  const length=hypot(a,b),speed=dt*(r===9?3.9:r===11?2.85:1.64)
+  if(dest&&length<=speed+.0001){
+   x=dest.u;y=dest.v;const cb=dest.fn;dest=null;cb?.();return
+  }
+  if(!length)return
+  dx=a/length;dy=b/length
+  const u=x+speed*dx,v=y+speed*dy
+  if(dest||inside(r,u,v)){x=u;y=v}
+  else if(inside(r,u,y))x=u
+  else if(inside(r,x,v))y=v
+  else return
+  moving=true
+  if(t>step){step=t+.26;tone(91,48,.078,.019)}
+  return
+ }
  if(dest){a=dest.u-x;b=dest.v-y}
  if((r===6||r===7)&&dest&&Math.abs(b)<3){let fn=dest.fn;dest=null;fn?.();return}
  if((r===6||r===7)&&dest)a=0
@@ -667,10 +572,6 @@ function move(dt){
  if(!len)return
  dx=a/len;dy=b/len
  let [u,v]=bounds(x+dx*amount,y+dy*amount)
- if((r===9||r===4)&&Math.abs(x-u)>amount+1){
-  // Slide along the bed or hedge instead of snapping across the obstruction.
-  ;[u,v]=bounds(x+dx*amount,y)
- }
  if(dest&&hypot(u-x,v-y)<.05){
  if(!r&&dest.v<300&&x<500){u=Math.min(x+amount,520)}
  else if(!r&&dest.v>y){v=y+amount}
@@ -682,12 +583,7 @@ function move(dt){
  if(r===3)foot.push({a:x+dy*(foot.length%2?5:-5),b:y,t,rot:Math.atan2(-dx,dy)})
  }
  if(!dest){
- if(r===8&&y>466)enter(16,411,411)
- else if(r===11&&y>460)enter(9,400,416)
- else if(r===10&&y>470)enter(9,511,217)
- else if(r===4&&y>=468)enter(14,401,365)
- else if(r===5&&y>=466)enter(8,328,420)
- else if(r===6&&y<221)points[1].fn()
+ if(r===6&&y<221)points[1].fn()
  else if(r===6&&y>467)enter(3,420,355)
  else if(r===7&&y>467)enter(5,121,370)
  else if(!r&&y<235)enter(1,115,431)
@@ -833,20 +729,27 @@ function frame(ms){
  if(wind)wind.gain.value=mute?0:[.011,.034,.043,.054,.005,.006,.021,.012,.004,.023,.008,.015,.008,.012,.003,.004,.004,.003,.012][r]*(1+.42*sin(t*1.19))
  if(started&&minutes<1230&&t>bird){bird=t+7+5*Math.random();tone(r?1250:2100,r?760:2980,r?.6:.17,.012);if(!r)tone(2540,1680,.22,.01,.2)}
  move(dt)
- ctx.drawImage(plate,0,0);fg.clearRect(0,0,640,480)
+ fg.clearRect(0,0,640,480)
+ if(!house[r]){
+ ctx.drawImage(plate,0,0)
  if(r>0&&r<4)water()
  if(race)sail(dt)
  details()
  if(r===3)beach()
  if(r===2)pier()
- critter();roomFX()
+ critter()
+ }
+ roomFX()
  let elapsed=t-swing
  const age=t-jumping,jumpingNow=age<2.52
  const onto=clamp(Math.min(age,2.52-age)/.315,0,1)
  const phase=clamp((age-.315)/.63,0,3)%1
  const jump=jumpingNow?4*phase*(1-phase)+1.6*onto*(1-onto):0
- draw({house:{r,meal,entryAngle,arrival,evening:minutes>=1170,ate,familyHome:familyHome(),cleared:teaTime()?ate:breakfast||minutes>=720,tea:teaTime(),jam,speaker:panel.hidden?'':panel.querySelector('b')?.textContent,travel:sin(t*2.1)*(stopSwing?Math.exp(-Math.max(0,t-swung)*4):1)*(.38+.62*Math.exp(-Math.max(0,t-swung)*.26))},x:(x+(451-x)*onto)/6.4,y:(y+(418-y)*onto)/4.8,jump,jumpingNow,dx,dy,walk:moving,time:t,swing:elapsed<.6?sin(elapsed*5.23):0,net:r===0&&elapsed<.8,portrait:look,boy:r===1?[65,87]:null,pitch:house[r]?.[3]??[.14,.115,1.06,.72,0,0,.065,.08][r],size:house[r]?.[4]??[.171,.139,.083,.105,0,0,.14,.18][r],warm:r===7||minutes>=1050})
- nearby=points.filter(p=>hypot(p.u-x,p.v-y)<(p.name==='Crab line'?85:47)).sort((a,b)=>hypot(a.u-x,a.v-y)-hypot(b.u-x,b.v-y))[0]
+ const state={r,meal,entryAngle,arrival,evening:minutes>=1170,ate,familyHome:familyHome(),cleared:teaTime()?ate:breakfast||minutes>=720,tea:teaTime(),jam,speaker:panel.hidden?'':panel.querySelector('b')?.textContent,travel:sin(t*2.1)*(stopSwing?Math.exp(-Math.max(0,t-swung)*4):1)*(.38+.62*Math.exp(-Math.max(0,t-swung)*.26))}
+ if(house[r])cottage.render({...state,t,view:views[r],x,z:y,dx,dy,moving,onto,jump,reading:!desk.hidden,tv,breeze,minutes,ate,carved,ball,watered,drip})
+ else draw({house:state,x:x/6.4,y:(y+(418-y)*onto)/4.8,jump,jumpingNow,dx,dy,walk:moving,time:t,swing:elapsed<.6?sin(elapsed*5.23):0,net:r===0&&elapsed<.8,portrait:look,boy:r===1?[65,87]:null,pitch:house[r]?.[3]??[.14,.115,1.06,.72,0,0,.065,.08][r],size:house[r]?.[4]??[.171,.139,.083,.105,0,0,.14,.18][r],warm:r===7||minutes>=1050})
+ nearby=points.filter(p=>hypot(p.u-x,p.v-y)<(house[r]?(r===9?.86:.32):p.name==='Crab line'?85:47)).sort((a,b)=>hypot(a.u-x,a.v-y)-hypot(b.u-x,b.v-y))[0]
+ $('places').hidden=!house[r]||!desk.hidden||jumpingNow||!panel.hidden||moving||!!afterFade
  tips.hidden=!desk.hidden||jumpingNow||!!race||!panel.hidden||!!line||moving||!(help||showUntil>t)
  prompt.hidden=seated()||!desk.hidden||jumpingNow||!!race||!panel.hidden||!tips.hidden||moving||(!nearby&&!line)||(!line&&nearby&&/[‹›↓]/.test(nearby.name))
  let q=line?'Pull line':nearby?.name||''
@@ -854,19 +757,17 @@ function frame(ms){
  $('label').style.opacity=t<labelUntil&&panel.hidden?1:0
  requestAnimationFrame(frame)
 }
-Promise.all([pic,home,interior,garden,passage,threshold].map((img,i)=>new Promise(ok=>{img.onload=ok}))).then(()=>{
+$('places').onclick=()=>{help=tips.hidden;showUntil=0}
+Promise.all([start($('cottage')),...[pic,home].map(img=>new Promise(ok=>{img.onload=ok}))]).then(([app])=>{
+ cottage=app
  enter(6,470,421);requestAnimationFrame(frame)
  $('cover').hidden=false;$('book').hidden=true;$('kid').hidden=true;labelUntil=0; document.getElementById('label').textContent=''
  if(restore())$('begin').textContent='Continue summer　›'
  $('begin').onclick=()=>{
- $('cover').hidden=true;$('kid').hidden=false;started=true;sound();enter(...(resume||[4,201,392]),true);chime([392,494,587,784])
+ $('cover').hidden=true;$('kid').hidden=false;started=true;sound();enter(...(resume||[4,...starts[4]]),true);chime([392,494,587,784])
  if(resume){note(house[r][0]+' · '+clock(minutes));return}
- say('Friday, 1 August 1997','It’s regatta day! Charlie’s down by the boats.\n\nTap to walk or use the arrows. Try the bed or the blue book by the radio. Tap ? for help.',[['Get up',()=>{showUntil=t+4}]],true)
+ say('Friday, 1 August 1997','It’s regatta day! Charlie’s down by the boats.\n\nTap to walk or use the arrows. Try the bed or the blue book on the desk. Tap Places to see what you can do.',[['Get up',()=>{showUntil=t+4}]],true)
  }
 })
-passage.src=corridors
-threshold.src=approaches
-garden.src=yard
-interior.src=rooms
 home.src=inland
 pic.src=art

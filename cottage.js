@@ -1,12 +1,12 @@
 // Rose Cottage, A–M in atlas.html. Each end is a visible threshold,
 // walk-to point, arrival point and hit radius. Reverse trips share one row.
 export const rooms={
- 4:['Mia’s attic',0,1,.72,.148,'Follow the runner downstairs. The blue diary is on the desk.'],
- 14:['The landing',2,0,.41,.165,'Mia’s room is on the right. Knock on the left for Tom and Lucy.'],
+ 4:['Mia’s room',0,1,.72,.148,'Follow the runner downstairs. The blue diary is on the desk.'],
+ 14:['The landing',2,0,.41,.165,'Mia’s room is west. Knock for Tom and Lucy.'],
  15:['Tom and Lucy’s room',2,1,.36,.174,'Try the cassette deck or look in the tin.'],
- 5:['May’s kitchen',3,1,.45,.15,'The stairs are behind the table. The stable door opens into the side yard.'],
- 8:['The sitting room',3,3,.175,.198,'Try the TV. The hall is behind you.'],
- 16:['Front hall',2,2,.31,.174,'The snug is on the left. Step outside through the green door.'],
+ 5:['May’s kitchen',3,1,.45,.15,'Take the hall to reach the stairs. The stable door opens into the side yard.'],
+ 8:['The sitting room',3,3,.175,.198,'Try the TV. Go through the hall to the kitchen.'],
+ 16:['Front hall',2,2,.31,.174,'Take the stairs to the landing. Step outside through the green door.'],
  17:['The reading snug',2,3,.25,.195,'Look at the atlas on the table, or rest by the fire.'],
  12:['On the doorstep',1,1,.17,.15,'Stand up to walk to the apple tree.'],
  9:['Front garden',1,0,.72,.048,'The drive is below you. Follow the path round the house for the shed.'],
@@ -18,8 +18,8 @@ export const rooms={
 export const doors=[
  [[4,'Landing ↓',193,449,202,455,205,406,68],[14,'Mia’s room',510,245,437,361,401,365,91]],
  [[14,'Knock',162,224,242,342,274,346,92],[15,'Landing',53,312,126,419,168,420,85]],
- [[14,'Downstairs ↓',314,443,310,454,324,415,74],[5,'Stairs',426,161,152,292,143,309,76]],
- [[5,'Sitting room ↓',104,450,112,452,116,411,64],[8,'Kitchen',310,271,326,398,328,420,76]],
+ [[14,'Downstairs ↓',314,443,310,454,324,415,74],[16,'Upstairs',426,161,152,292,143,309,76]],
+ [[5,'Hall',104,450,112,452,116,411,64],[16,'Kitchen',310,271,326,398,328,420,76]],
  [[5,'Side yard',78,209,82,311,110,333,85],[18,'Kitchen',112,228,205,362,250,357,96]],
  [[8,'Hall ↓',413,451,420,460,395,437,62],[16,'Sitting room',513,226,448,407,411,411,95]],
  [[16,'Snug',167,227,220,405,258,406,83],[17,'Hall ↓',319,448,323,458,315,422,69]],

@@ -46,10 +46,15 @@ h1{font:italic bold 11cqw/.94 Georgia;letter-spacing:-.65cqw;margin:1.8cqw 0}
 #dialog.meal p:after{display:block;content:""}
 #dialog.meal button{font-size:2.45cqw;color:#ffedb8}
 #dialog.meal button:hover,#dialog.meal button:focus-visible{color:white;text-decoration:underline}
+
+#tips.home{position:absolute;bottom:1%;left:1%;width:98%;display:flex;flex-wrap:wrap;justify-content:center;gap:.5cqw}
+#tips.home button,#places{font:600 2cqw system-ui;position:static;transform:none;padding:1cqw 1.35cqw;background:#102531d9;border-radius:.6cqw}
+#tips.home button.exit{color:#ffe5aa}
+#places{position:absolute;left:2%;top:2%}
 </style>
-<main><canvas id="land" width=640 height=480></canvas><canvas id="kid"></canvas><canvas id="front" width=640 height=480></canvas><div id="rim"></div>
+<main><canvas id="land" width=640 height=480></canvas><canvas id="kid"></canvas><canvas id="cottage" hidden></canvas><canvas id="front" width=640 height=480></canvas><div id="rim"></div>
 <div id="label" aria-live="polite"></div><div id="tips"></div>
-<button id="book" aria-label="Notebook and help">?</button><button id="prompt" hidden></button>
+<button id="places" hidden>Places</button><button id="book" aria-label="Notebook and help">?</button><button id="prompt" hidden></button>
 <section id="dialog" role="dialog" aria-live="polite" hidden></section><section id="desk" hidden class="closed">
 <div id="spread"><article>Friday, 1 August 1997<div id="sketch"></div><span id="caption"></span></article><article id="write"></article><div id="leaf"><b>Mia’s summer<br>Willow Bay</b></div></div>
 <nav><button id="read">Read again</button><button id="back">Close diary</button></nav></section>

@@ -5,12 +5,12 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {grounds} from './grounds.js'
 import summer from './summer.png'
 import paint from './paint.png'
-async function start(){
+export async function start(surface){
 const sheet=new Image()
 sheet.src=paint
 await sheet.decode()
-const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
-$('err').textContent='This study needs WebGL 2. Open it in a browser with hardware acceleration enabled.'
+const $=id=>document.getElementById(id),canvas=surface||document.querySelector('canvas')
+if(!surface)$('err').textContent='This study needs WebGL 2. Open it in a browser with hardware acceleration enabled.'
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
 renderer.setSize(768,576,false)
 renderer.shadowMap.enabled=true
@@ -739,6 +739,171 @@ function lighting(){
  }
  for(let m of bulbs)m.color.set(night?0xffcf6d:0xffefd4)
 }
+// In the game the original adventure owns time, input, dialogue and save data.
+function playable(){
+ const {child}=makeCast(scene),mia=child(false),lucy=child(false,2),tom=child(true,1)
+ for(const g of [mia,lucy,tom]){
+  g.net.visible=false;g.root.traverse(q=>{if(q.isMesh&&q!==g.shade)q.castShadow=true})
+ }
+ const ballMesh=blob(ivory,8.55,-.036,11.49,.181)
+ for(let j=0;j<6;j++){
+  const patch=blob(iron,0,0,0,.38)
+  ballMesh.add(patch);patch.position.set(.722*cos(j*PI/3),.256*sin(j),.722*sin(j*PI/3))
+ }
+ soft(blue,8.02,U+.793,6.66,.162,.109,.116)
+ soft(iron,2.729,U+.764,6.644,.144,.035,.108,.007)
+ book(1.963,.521,5.956,.236,.191,blue,.11)
+ box(mat(0xffffff,boats),2.526,.522,5.724,.182,.01,.122)
+ const keepsake=new T.Group()
+ scene.add(keepsake);keepsake.position.set(2.336,U+.924,6.986)
+ box(ivory,0,.018,0,.213,.047,.068,keepsake)
+ box(walnut,0,.119,0,.009,.2,.012,keepsake)
+ obj(new T.ConeGeometry(.067,.152,3),red,-.01,.132,0,keepsake)
+ const footballHome=new T.Vector3(8.55,-.035,11.49)
+ const ray=new T.Raycaster(),pt=new T.Vector3(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+ const floorY=()=>('ABC'.includes(view)?U:rooms[view][4]?0:view==='K'?-.115:-.22)
+ let prior='',yaw=0
+ function place(g,x,y,z,scale,turn,walking,sitting,t){
+  g.root.visible=true;g.root.scale.setScalar(scale)
+  g.root.position.set(x,y-(sitting?.56*scale:0),z)
+  g.root.rotation.y=turn;g.shade.visible=!sitting
+  const stride=walking?sin(t*13):0
+  g.body.position.y=.005*sin(t*3)+.051*Math.abs(stride)
+  g.head.rotation.y=.112*sin(t*1.57)
+  g.head.rotation.x=.052*sin(t*2.25)
+  for(let i=0;i<2;i++){
+   g.eyes[i].scale.y=sin(t*2.23)>.995?.006:.06
+   g.legs[i].rotation.x=sitting?-1.38+.112*sin(t*3+i):(i?1:-1)*stride*.65
+   g.arms[i].rotation.x=sitting?-.52:(i?-1:1)*stride*.56
+   g.arms[i].rotation.z=(i?1:-1)*.18
+  }
+ }
+ function tvShow(n,t){
+  if(n===3)return broadcast(t)
+  const p=screen.image.getContext('2d')
+  p.fillStyle=n===1?'#568bb7':'#438658';p.fillRect(0,0,128,128)
+  p.fillStyle='white';p.font='bold 15px Georgia';p.fillText(n===1?'Cornwall':'City  1 – 0',15,23)
+  if(n===1){
+   p.fillStyle='#ffdf61';p.beginPath();p.arc(76+sin(t)*5,63,24,0,PI*2);p.fill()
+   p.fillStyle='white';p.fillText('Sunny spells',14,110)
+  }else{
+   p.strokeStyle='#ffffff';p.strokeRect(7,32,114,89);p.fillRect(63,32,2,89)
+   for(let i=0;i<8;i++){p.fillStyle=i%2?'#fb6654':'#273c86';p.fillRect(17+i*13,70+22*sin(t+i),7,13)}
+   p.fillStyle='white';p.fillRect(59+33*sin(t*2),85+15*cos(t),6,6)
+  }
+  screen.needsUpdate=true
+ }
+ function render(s){
+  const {t,r,x,z,moving,meal,onto,jump,dx,dy}=s
+  const next=s.view
+  if(next!==prior||night!==s.evening){
+   if(next!==prior)yaw=next==='A'?2.64:0
+   view=prior=next;night=s.evening;lighting()
+  }
+  const base=floorY()
+  gardenSet.tick(t,s)
+  keepsake.visible=s.carved&&view==='A'
+  ballMesh.visible=view==='I'
+  ballMesh.position.copy(footballHome)
+  const kick=clamp(t-s.ball,0,2.6)/2.6
+  ballMesh.position.y+=Math.abs(sin(kick*3*PI))*(1-kick)*1.48
+  ballMesh.position.x+=sin(kick*PI)*2.63;ballMesh.rotation.z=kick*16
+  if(view==='D'){
+   animate({r:5,meal,cleared:s.cleared,tea:s.tea,jam:s.jam,speaker:s.speaker,familyHome:s.familyHome},t,kid)
+   fitActors()
+  }
+  rig.visible=view==='D'
+  if(view==='E'&&s.tv)tvShow(s.tv,t)
+  crt.color.set(s.tv?0xffffff:0x14181c)
+  leaf.visible=s.reading;diary.visible=!s.reading
+  breezeAt=s.breeze?t:breezeAt
+  curtainsAt(breezeAt)
+  if(moving)yaw=Math.atan2(dx,dy)
+  place(mia,x,base+.009,z,.501,yaw,moving,false,t)
+  mia.root.visible=!meal
+  if(onto){
+   mia.root.position.lerp(new T.Vector3(1.41,U+.622,5.741),onto)
+   mia.root.position.y+=jump*.426;mia.root.rotation.y=-.31
+   mia.arms[0].rotation.z=-.18-1.9*jump;mia.arms[1].rotation.z=.18+1.9*jump
+   mia.shade.visible=false
+  }
+  lucy.root.visible=tom.root.visible=false
+  if(view==='H'){
+   place(mia,5.22,.016,8.112,.444,0,false,true,t)
+   if(s.ate)place(lucy,4.649,.016,8.112,.397,.28,false,true,t+.45)
+  }
+  if(view==='J'){
+   const rope=gardenSet.rope
+   const p=rope.localToWorld(pt.set(0,-2.65,.07))
+   place(mia,p.x,p.y,p.z,.497,0,false,true,t)
+   mia.body.rotation.x=rope.rotation.x
+   for(let i=0;i<2;i++){mia.arms[i].rotation.x=-2.14;mia.arms[i].rotation.z=i?.84:-.84}
+  }else mia.body.rotation.x=0
+  if(view==='K'&&!s.familyHome&&!s.ate)place(tom,23.49,-.112,.739,.505,-1.17,false,false,t)
+  if(view==='E'&&!s.familyHome&&!s.ate)place(lucy,7.279,.469,6.372,.427,PI,false,true,t)
+  // Wide walk cameras cut to intimate views for seating and the workshop.
+  const fixed={
+   A:[3.89,2.228,4.205,2.176,.697,5.913,74],
+   B:[4.983,2.229,3.091,5,.44,5.191,78],
+   C:[6.149,2.201,4.243,7.714,.621,5.581,77],
+   D:[3.935,2.257,3.876,1.969,.716,2.207,78],
+   E:[8.961,2.191,6.94,7.722,.686,5.239,78],
+   F:[5,2.23,6.989,5,.602,4.497,69],
+   G:[3.89,2.21,4.208,2.19,.578,5.698,76],
+   I:[14.74,8.69,18.22,6.81,1.65,8.38,57],
+   M:[24.35,2.45,13.99,24.75,.389,21.11,52],
+   K:[22.296,1.816,2.862,22.368,.757,.184,66],
+   L:[-2.231,2.382,.847,-1.278,.642,4.337,66]
+  }
+  if(view==='A'&&x>2.93&&z<5.17)fixed.A=[1.12,1.88,6.84,3.14,.85,4.829,65]
+  if(view==='C'&&x<7.16)fixed.C=[7.94,1.705,6.89,6.811,.745,4.621,67]
+  if(view==='I'&&(x>11||z>13.5))fixed.I=[11.49,6.92,18.76,15.25,.701,11.91,66]
+  if(view==='I'&&z>14.65)fixed.I=[11.54,4.24,11.611,15.566,.84,16.749,69]
+  if(view==='I'&&x<3.16)fixed.I=[5.944,3.688,10.53,1.268,.918,8.545,61]
+  if(view==='F'&&z>5.85)fixed.F=[5.1,1.881,3.25,4.91,.77,6.472,61]
+  if(view==='B'&&z<4.03)fixed.B=[5,1.826,6.822,5,.639,3.719,62]
+  if(view==='D'&&z>3.2&&x>2.66)fixed.D=[.62,2.193,1.153,2.38,.844,2.91,77]
+  if(view==='E'&&x>8.4)fixed.E=[6.114,1.872,4.324,8.46,.908,5.982,64]
+  if(view==='K'&&z>1.86)fixed.K=[22.51,1.78,5.555,22.358,.589,1.524,53]
+  if(view==='G'&&x>3.15)fixed.G=rooms.G[3]
+  if(view==='M'&&z>21.47)fixed.M=[25.12,1.419,18.917,25.062,.7,24.244,49]
+  if(view==='L'&&z>5.96)fixed.L=[-1.838,2.379,10.48,-1.685,.62,6.441,56]
+  const [cx,cy,cz,tx,ty,tz,f]=meal?rooms.D[2]:fixed[view]||rooms[view][2]
+  const height=base===U?U:0
+  cam.position.set(cx,cy+height,cz)
+  cam.lookAt(tx,ty+height,tz);cam.fov=f;cam.updateProjectionMatrix()
+  renderer.render(scene,cam)
+ }
+ let breezeAt=0
+ return {render,
+  tap(a,b,points){
+   let best=null,distance=1
+   for(const p of points){
+    if(p.mark.length<5)continue
+    const [,,x,h,z]=p.mark
+    pt.set(x,h+Math.max(0,floorY()),z).project(cam)
+    if(Math.abs(pt.z)>1)continue
+    const d=Math.hypot(a-320*(1+pt.x),b-240*(1-pt.y))/p.rad
+    if(d<distance){distance=d;best=p}
+   }
+   if(best)return best
+   ray.setFromCamera({x:a/320-1,y:1-b/240},cam)
+   floor.constant=-floorY()
+   return ray.ray.intersectPlane(floor,pt)?[pt.x,pt.z]:null
+  },
+  direction(x,y){
+   const a=cam.matrixWorld.elements
+   return [x*a[0]-y*a[2],x*a[2]+y*a[0]]
+  }
+ }
+}
+function curtainsAt(t){
+ for(const [pos,rest,seed,geo] of curtains){
+  for(let i=0;i<pos.count;i++)pos.setZ(i,.032*sin(rest[i*3]*67)+(.59-rest[i*3+1])**2*(-.049-.038*sin(t*1.75+seed+rest[i*3]*5)))
+  pos.needsUpdate=true;geo.computeVertexNormals()
+ }
+}
+if(surface)return playable()
 function reset(){offset=lift=zoom=0}
 function show(id){
  view=id;angle=0;reset();lighting()
@@ -778,10 +943,7 @@ function frame(ms){
  gardenSet.tick(t)
  actors(t);fitActors()
  if(view==='E'&&on)broadcast(t)
- for(const [pos,rest,seed,geo] of curtains){
-  for(let i=0;i<pos.count;i++)pos.setZ(i,.032*sin(rest[i*3]*67)+(.59-rest[i*3+1])**2*(-.049-.038*sin(t*1.75+seed+rest[i*3]*5)))
-  pos.needsUpdate=true;geo.computeVertexNormals()
- }
+ curtainsAt(t)
  const atBench=view==='K'&&!angle&&gardenSet.atBench()
  const [x,y,z,a,b,c,f]=atBench?[22.33,1.53,2.881,22.319,1.077,-.312,48]:rooms[view][angle+2],base='ABC'.includes(view)?U:0
  cam.position.set(x,y+base,z)
@@ -794,4 +956,3 @@ function frame(ms){
 }
 requestAnimationFrame(frame)
 }
-start().catch(console.error)

@@ -1,12 +1,18 @@
 import * as T from 'three'
+import details from './garden.png'
 import atlas from './grounds.png'
 
 // Metres from the NW corner. The garden surface is one step below the hall.
 export async function grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster,woodgrain,carpet,cream,oak,walnut,green,sage,iron,ivory,brass,rnd,shade}){
  const sheet=new Image();sheet.src=atlas;await sheet.decode()
- const [clouds,grass,slate,foliage]=[0,1,2,3].map(i=>texture(512,(p,n)=>{
+ const [clouds,,slate]=[0,1,2,3].map(i=>texture(512,(p,n)=>{
   const s=sheet.width/2
   p.drawImage(sheet,(i%2)*s+3,Math.floor(i/2)*s+3,s-6,s-6,0,0,n,n)
+ }))
+ const art=new Image();art.src=details;await art.decode()
+ const [masonry,grass,earth,foliage]=[0,1,2,3].map(i=>texture(512,(p,n)=>{
+  const s=art.width/2
+  p.drawImage(art,(i%2)*s+2,Math.floor(i/2)*s+2,s-4,s-4,0,0,n,n)
  }))
  const {sin,cos,PI}=Math
  const start=scene.children.length
@@ -39,16 +45,26 @@ export async function grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster
   p.fillStyle='#61835938';p.fillRect(0,0,n,n)
   p.scale(64,64);p.translate(3.1,5)
   p.lineJoin=p.lineCap='round'
+  const dust=p.createPattern(earth.image,'repeat')
+  dust.setTransform(new DOMMatrix().scale(.006))
+  p.shadowColor='#bcad6c';p.shadowBlur=9
   for(const [points,w] of paths){
    p.beginPath();for(const [x,z] of points)p.lineTo(x,z)
-   for(const [a,c] of [[1.52,'#d6b17248'],[1.21,'#cda76d85'],[.97,'#dec28c']]){
+   for(const [a,c] of [[1.28,'#d6b17232'],[1.09,'#cda76d6a'],[.93,dust]]){
     p.lineWidth=w*a;p.strokeStyle=c;p.stroke()
    }
    for(let i=1;i<points.length;i++){
     const [x,z]=points[i-1],[u,v]=points[i]
-    for(let j=0;j<320;j++){
+    const dist=Math.hypot(u-x,v-z)
+    for(const side of [-1,1])for(let k=0;k<dist*24;k++){
+     const f=k/(dist*24),radius=w*(.446+.052*sin(k*.178)+.048*rnd())
+     p.fillStyle=rnd()<.72?dust:'#92a44582'
+     p.beginPath()
+     p.arc(x+f*(u-x)+side*(z-v)/dist*radius,z+f*(v-z)+side*(u-x)/dist*radius,.024+rnd()*.103,0,2*PI);p.fill()
+    }
+    for(let j=0;j<440;j++){
      const f=rnd(),r=w*Math.sqrt(rnd())*.678,a=rnd()*6.28
-     p.fillStyle=['#8a86315e','#a58a5454','#ffebbd8c','#f6ecc977'][j%4]
+     p.shadowBlur=0;p.fillStyle=['#8a86315e','#a58a5454','#ffebbd8c','#f6ecc977'][j%4]
      p.fillRect(x+(u-x)*f+r*sin(a),z+(v-z)*f+r*cos(a),.027+rnd()*.087,.018+rnd()*.044)
     }
    }
@@ -136,16 +152,43 @@ export async function grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster
  cyl(iron,-.302,.718,7.245,.052,.079).rotation.x=PI/2
  box(iron,-1.452,1.102,5.106,.29,.047,.072)
  cyl(0x989b94,-1.74,.004,5.106,.157,.445,.217)
- cyl(0x4b6868,-1.74,.227,5.106,.199,.012)
- // Hedgebanks frame one opening to the south.
- function hedge(x,z,w,d){
-  box(leaves[0],x,.52,z,w,1.51,d)
-  for(let i=0;i<Math.max(w,d);i+=.99){
-   blob(leaves[Math.floor(rnd()*3)],x+(w>d?i-w/2:0),1.106+rnd()*.3,z+(d>w?i-d/2:0),.827,.404+rnd()*.42,.839)
+ const stream=cyl(0x99cfdb,-1.63,.67,5.106,.014,.845);stream.visible=false
+ const bucket=cyl(0x4b6868,-1.74,.227,5.106,.199,.012)
+ // Old garden wall. Map each face by its actual length, including the returns.
+ const brickCache=new Map()
+ function brick(x,y,z,w,h,d){
+  const side=(u,v)=>{
+   const key=u+'x'+v
+   if(!brickCache.has(key))brickCache.set(key,finish(masonry,u/1.04,v/1.04))
+   return brickCache.get(key)
+  }
+  const q=box(granite,x,y,z,w,h,d)
+  q.material=[side(d,h),side(d,h),granite,granite,side(w,h),side(w,h)]
+ }
+ function boundary(x,z,w,d){
+  const horizontal=w>d,length=Math.max(w,d),runs=Math.ceil(length/3.4)
+  const at=(s,y,a,b,c)=>brick(x+(horizontal?s:0),y,z+(horizontal?0:s),horizontal?a:c,b,horizontal?c:a)
+  at(0,.416,length,1.272,.287)
+  for(let j=0;j<runs;j++){
+   const s=length*(j/runs-.5)
+   at(s,.499,.421,1.438,.451)
+   box(granite,x+(horizontal?s:0),1.248,z+(horizontal?0:s),.488,.096,.488)
+  }
+  const count=Math.ceil(length/.817)
+  for(let j=0;j<count;j++){
+   const s=length*((j+.5)/count-.5)
+   box(j%3===0?stoneCap:granite,x+(horizontal?s:0),1.091,z+(horizontal?0:s),horizontal?length/count-.01:.351,.089,horizontal?.351:length/count-.01)
+  }
+  for(let i=.4;i<length-.41;i+=.8+rnd()*.85){
+   let depth=.77,at=i-length/2
+   const a=x+(horizontal?at:x<0?-depth:depth),b=z+(horizontal?z<0?-depth:depth:at)
+   blob(leaves[i%2>1?0:1],a,.7+rnd()*.35,b,.853, .6+rnd()*.51,.909)
+   if(rnd()<.51)blob(leaves[0],a+(x<0?.91:-.91)*!horizontal,-.003,b+(z<0?.91:-.91)*horizontal,.295,.399,.336)
   }
  }
- hedge(12.87,-1.93,31.7,1.01);hedge(-2.963,11,.76,26.55);hedge(28.87,11,.93,26.4)
- hedge(10.196,24.25,26.15,1);hedge(27.8,24.25,2.31,1)
+ const stoneCap=finish(plaster,1,1,0xa3927d)
+ boundary(12.87,-1.93,31.7,1.01);boundary(-2.963,11,.76,26.55);boundary(28.87,11,.93,26.4)
+ boundary(10.196,24.25,26.15,1);boundary(27.8,24.25,2.31,1)
  for(let i=0;i<18;i++){
   const x=-20+i*3.71
   blob(leaves[i%3],x,.27,-7-rnd()*4,5.9,3+rnd()*4,4.9)
@@ -189,7 +232,7 @@ export async function grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster
  box(iron,21.67,1.09,-.07,.286,.076,.047)
  box(ivory,22.62,.811,-.217,.62,.132,.197)
  cyl(walnut,22.62,1.152,-.217,.013,.656)
- obj(new T.ConeGeometry(.219,.513,3),0xc53927,22.78,1.166,-.217)
+ const toySail=obj(new T.ConeGeometry(.219,.513,3),0xc53927,22.78,1.166,-.217)
  for(let x of [20.96,23.68])box(walnut,x,1.416,-.801,.097,.988,.122)
  box(oak,22.32,1.76,-.701,3.379,.073,.371)
  for(let j=0;j<5;j++){
@@ -217,9 +260,12 @@ export async function grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster
  }
  for(let x of [19.873,24.662])border(x,3.52,.48,.546,true)
  // Bound gravel drive, gates and the family estate car.
+ const waterStart=scene.children.length
  const sea=new T.MeshBasicMaterial({color:0x358fbe})
- box(sea,25,-1.015,40,30,.1,30)
+ box(sea,25,-1.015,44,85,.1,38)
+ for(const x of [17.58,32.62])blob(leaves[0],x,.41,27.9,6.038,1.949,3.92)
  for(let j=0;j<44;j++)box(new T.MeshBasicMaterial({color:0xa5dfe0}),21+rnd()*8,-.961,30+rnd()*19,.18+rnd()*.79,.008,.08)
+ const waterMeshes=scene.children.slice(waterStart)
  box(gravel,25,-.756,26.74,3.228,.096,5.3).rotation.x=.204
  const sail=obj(new T.ConeGeometry(.416,1.029,3),ivory,24.725,-.346,34)
  const hull=box(0xb03f32,24.716,-.899,34,1.15,.156,.214)
@@ -282,6 +328,22 @@ export async function grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster
  for(let i=0;i<6;i++)box(oak,-.066,.268,3.158+i*.142,.036,1.406,.019)
  box(brass,-.112,.821,3.77,.089,.045,.178)
  for(let i=0;i<4;i++)box(granite,-1.927,-.209,4.262+i*.972,.624,.034,.514).rotation.y=i*.13
+ // A few clover and buttercup patches, instanced to keep the draw count low.
+ const flowers=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat(0xffffff),840)
+ const pose=new T.Object3D()
+ let count=0
+ for(const [x,z] of [[2,10],[7.5,9],[3,13],[10,14],[16,16],[24,22],[18,4]]){
+  for(let j=0;j<20;j++){
+   const a=x+rnd()*1.75,b=z+rnd()*1.1
+   for(let k=0;k<6;k++){
+    pose.position.set(a+.026*cos(k*1.257),-.167+.01*(k===5),b+.026*sin(k*1.257))
+    pose.scale.set(.022,.014,.023);pose.updateMatrix()
+    flowers.setMatrixAt(count,pose.matrix)
+    flowers.setColorAt(count++,new T.Color(k===5||j%3===0?0xf7be35:0xfff4d3))
+   }
+  }
+ }
+ scene.add(flowers)
  const groups=[door,rope,shedDoor,...wash,...gates,lights]
  for(let q of scene.children.slice(start))root.add(q)
  root.add(...groups);scene.add(root)
@@ -294,6 +356,7 @@ export async function grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster
  const labels=()=>({J:swing?'Stop swing':'Push swing',M:unlatched?'Close gate':'Open gate',K:workshop?'Close shed':'Open shed'})
  function light(id,night){
   root.visible='HIJKLM'.includes(id)
+  for(const q of waterMeshes)q.visible=id==='M'
   if(!root.visible)return
   lights.intensity=night?4.8:0
   lamp.color.set(night?0xffdb78:0xefd7a3)
@@ -302,13 +365,16 @@ export async function grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster
   sea.color.set(night?0x193245:0x358fbe)
   door.rotation.y=id==='H'?1.42:0
  }
- function tick(t){
+ function tick(t,state){
   if(!root.visible)return
   sail.position.x=hull.position.x=24.74+.67*sin(t*.12)
-  rope.rotation.x+=((swing?.54*sin(t*1.885):.022*sin(t*1.8))-rope.rotation.x)*.19
+  if(state){stream.visible=state.t-state.drip<1.53;unlatched=state.r===11&&!state.ate&&state.minutes<1110;workshop=state.r===10;toySail.material=state.carved?redSail:ivory;bucket.position.y=state.watered?.227:.04}
+  if(state)rope.rotation.x=state.travel*.55
+  else rope.rotation.x+=((swing?.54*sin(t*1.885):.022*sin(t*1.8))-rope.rotation.x)*.19
   wash.forEach((q,i)=>q.rotation.x=.159+.131*sin(t*1.9+i*.749))
   shedDoor.rotation.y+=((workshop?-1.704:0)-shedDoor.rotation.y)*.136
   gates.forEach((q,i)=>q.rotation.y+=((unlatched?(i?-1:1)*1.54:0)-q.rotation.y)*.142)
  }
- return {light,action,labels,tick,atBench:()=>workshop&&shedDoor.rotation.y < -1.38}
+ const redSail=mat(0xc53927)
+ return {rope,light,action,labels,tick,atBench:()=>workshop&&shedDoor.rotation.y < -1.38}
 }

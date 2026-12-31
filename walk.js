@@ -39,6 +39,8 @@ const floors={
  17:[[1.94,4.51,3.75,5.37],[1.13,5.36,1.51,6.67],[1.11,5.34,2.15,5.39],[1.35,6.29,2.85,6.7],[2.83,5.1,2.89,6.3],[2.81,5.13,3.62,5.63]],
  18:[[-2.27,2.8,-.41,3.81],[-2.27,3.3,-1.94,7.69]]
 }
+import {register} from './stages.js'
+register(starts,marks,floors)
 export function inside(r,x,z){
  return floors[r]?.some(([a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d)
 }

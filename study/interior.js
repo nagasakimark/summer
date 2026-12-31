@@ -1,3 +1,4 @@
+import {village} from './village.js'
 import {pick} from '../picking.js'
 import * as T from 'three'
 import {makeCast} from '../model.js'
@@ -687,6 +688,9 @@ sunlight.shadow.normalBias=.006;sunlight.shadow.bias=-.00019;sunlight.shadow.rad
 scene.add(sunlight,sunlight.target)
 const gardenSet=await grounds({scene,box,cyl,blob,obj,mat,finish,texture,plaster,woodgrain,carpet,cream,oak,walnut,green,sage,iron,ivory,brass,rnd,shade})
 const rooms={
+ ...(surface?{U:['Village green','',[100,3.99,9.7,100,1.72,0,53]],
+ V:['Willow Stores','',[100,3.02,5.41,100,.68,.25,55]],
+ Y:['Quay steps','',[100,3.92,7.28,100,1.65,-2,54]]}:{}),
  I:['Front garden','HEJKLM',[12.12,2.55,18.85,5.29,3.18,6.37,49],[14.74,8.69,18.22,5.61,2.18,7.64,54]],
  H:['Doorstep','FI',[5.47,1.04,11.263,5,1.254,7.6,55],[4.89,1.24,7.735,6.06,1.2,13.66,58]],
  J:['Apple swing','I',[19.37,.86,21.59,17.78,1.308,17.93,55],[19.193,1.09,17.94,6,2.01,6.6,51]],
@@ -738,12 +742,19 @@ function lighting(){
   key.intensity=0;warm.intensity=night?4:1
   if(view==='K'){key.position.set(22.36,1.96,1.68);key.intensity=night?3.47:4.3}
  }
+ if('UVY'.includes(view)){
+  sunlight.position.set(109,15,9);sunlight.target.position.set(100,0,0)
+  warm.position.set(100,2.1,-.4);warm.intensity=view==='V'?6:night?4:0
+ }
  for(let m of bulbs)m.color.set(night?0xffcf6d:0xffefd4)
 }
 // In the game the original adventure owns time, input, dialogue and save data.
+
 function playable(){
- const {child}=makeCast(scene),mia=child(false),lucy=child(false,2),tom=child(true,1)
- for(const g of [mia,lucy,tom]){
+ const town=village({scene,box,obj,texture,finish,plaster,woodgrain})
+ const rise=z=>view==='Y'?.16*Math.round((z+3.2)/.8):0
+ const {child}=makeCast(scene),mia=child(false),lucy=child(false,2),tom=child(true,1),clerk=child(false,3)
+ for(const g of [mia,lucy,tom,clerk]){
   g.net.visible=false;g.root.traverse(q=>{if(q.isMesh&&q!==g.shade)q.castShadow=true})
  }
  const ballMesh=blob(ivory,8.55,-.036,11.49,.181)
@@ -764,7 +775,7 @@ function playable(){
  const ray=new T.Raycaster(),pt=new T.Vector3()
  const marker=new T.Mesh(new T.RingGeometry(.078,.11,32),new T.MeshBasicMaterial({color:0xffef98,transparent:true,opacity:.93,depthWrite:false}))
  marker.rotation.x=-PI/2;marker.raycast=()=>{};scene.add(marker)
- const floorY=()=>('ABC'.includes(view)?U:rooms[view][4]?0:view==='K'?-.115:-.22)
+ const floorY=()=>('UVY'.includes(view)?0:'ABC'.includes(view)?U:rooms[view][4]?0:view==='K'?-.115:-.22)
  let prior='',roomId
  function place(g,x,y,z,scale,turn,walking,sitting,t){
   g.root.visible=true;g.root.scale.setScalar(scale)
@@ -804,6 +815,7 @@ function playable(){
    view=prior=next;night=s.evening;lighting()
   }
   const base=floorY()
+  town(view,t,s.pump)
   gardenSet.tick(t,s)
   keepsake.visible=s.carved&&view==='A'
   ballMesh.visible=view==='I'
@@ -824,16 +836,22 @@ function playable(){
   const yaw=s.heading
   marker.visible=!!s.goal
   if(s.goal){
-   marker.position.set(s.goal[0],base+.026,s.goal[1])
+   marker.position.set(s.goal[0],base+rise(s.goal[1])+.026,s.goal[1])
    marker.scale.setScalar((view==='I'?2:1)*(1+.1*sin(t*7)))
   }
-  place(mia,x,base+.009,z,.501,yaw,moving,false,t)
+  place(mia,x,base+rise(z)+.009,z,.501,yaw,moving,false,t)
   mia.root.visible=!meal
   if(onto){
    mia.root.position.lerp(new T.Vector3(1.41,U+.622,5.741),onto)
    mia.root.position.y+=jump*.426;mia.root.rotation.y=-.31
    mia.arms[0].rotation.z=-.18-1.9*jump;mia.arms[1].rotation.z=.18+1.9*jump
    mia.shade.visible=false
+  }
+  clerk.root.visible=view==='V'
+  if(clerk.root.visible){
+   place(clerk,100.46,.21,-1.67,.95,Math.atan2(x-100.46,z+1.67)*.54,false,false,t)
+   clerk.head.scale.setScalar(.82)
+   clerk.arms[0].rotation.x=-.78+.15*sin(t*3)
   }
   lucy.root.visible=tom.root.visible=false
   if(view==='H'){

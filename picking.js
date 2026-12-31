@@ -3,7 +3,7 @@ import {nearest} from './walk.js'
 
 // World-space widths, heights and depths around the object marks in walk.js.
 // Doors use thin thresholds, so the wall between two doors never picks either.
-const sizes={
+const sizes={'Mrs Bell':[.75,1,.68],Pump:[1.2,1.74,1.18],Cards:[1.07,.67,.34],Apples:[1.43,.46,.7],
  Cassette:[.162,.08,.135],Diary:[.308,.083,.238],Teddy:[.34,.44,.29],
  Jump:[.94,.33,1.87],Window:[1.24,1.23,.24],Tape:[.69,.35,.27],
  'Blue tin':[.165,.115,.128],Picture:[.88,.72,.17],Stove:[.86,.59,.62],
@@ -24,6 +24,9 @@ const overrides={
 }
 // Special openings and their visible approach areas.
 const portals={
+ '19:0':[95.48,.7,2,.98,1.6,2.44],'19:21':[104.52,.7,2,.98,1.6,2.44],
+ '20:19':[100,.19,2.78,2,.46,.6],
+ '21:1':[100,.35,-3.55,3.5,.9,.59],'21:19':[100,1.45,3.55,3.5,.53,.59],
  '16:14':[4.55,1.05,2.66,.88,2.1,.82],
  '14:16':[5.45,.4,3.04,.87,1.08,.24],
  '9:12':[5,1,7.66,2.82,2.42,.95],
@@ -78,6 +81,7 @@ export function pick(ray,scene,r,points,floor,ball,mia){
  }
  if(best)return best
  // A tap on a visible floor is a walk, never an action through furniture.
+ if(r===21)floor=.16*Math.round((point.z+3.2)/.8)
  if(Math.abs(point.y-floor)>.098)return null
  const goal=nearest(r,point.x,point.z)
  if(Math.hypot(goal[0]-point.x,goal[1]-point.z)>(r===9?.75:.34))return null

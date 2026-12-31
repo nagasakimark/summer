@@ -1,6 +1,9 @@
 // Rose Cottage, A–M in atlas.html. Each end is a visible threshold,
 // walk-to point, arrival point and hit radius. Reverse trips share one row.
 export const rooms={
+ 19:['Village green',0,0,0,0,'The shop is under the striped awning. Go right for the harbour.'],
+ 20:['Willow Stores',0,0,0,0,'Pick a card for Mum or choose an apple.'],
+ 21:['Quay steps',0,0,0,0,'Walk down to the boats or uphill to the green.'],
  4:['Mia’s room',0,1,.72,.148,'Follow the runner downstairs. The blue diary is on the desk.'],
  14:['The landing',2,0,.41,.165,'Mia’s room is west. Knock for Tom and Lucy.'],
  15:['Tom and Lucy’s room',2,1,.36,.174,'Try the cassette deck or look in the tin.'],
@@ -16,6 +19,10 @@ export const rooms={
  11:['The drive',0,3,.58,.088,'Through the posts to the lane. The gate closes after tea.']
 }
 export const doors=[
+ [[0,'Green ›',535,222,535,241,516,266,66],[19,'Lane',0,0,0,0,0,0,1]],
+ [[19,'Shop',0,0,0,0,0,0,1],[20,'Green',0,0,0,0,0,0,1]],
+ [[19,'Quay steps',0,0,0,0,0,0,1],[21,'Green',0,0,0,0,0,0,1]],
+ [[21,'Harbour',0,0,0,0,0,0,1],[1,'‹ Steps',49,409,12,430,115,431,57]],
  [[4,'Landing ↓',193,449,202,455,205,406,68],[14,'Mia’s room',510,245,437,361,401,365,91]],
  [[14,'Knock',162,224,242,342,274,346,92],[15,'Landing',53,312,126,419,168,420,85]],
  [[14,'Downstairs ↓',314,443,310,454,324,415,74],[16,'Upstairs',426,161,152,292,143,309,76]],

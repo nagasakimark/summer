@@ -64,9 +64,10 @@ function telephone(){
  tea=v;remember('I like '+v.toLowerCase()+'.');note('Aunt May is saving you a seat.')
  }]))
 }
+let pump=-10
 function postbox(){
  if(post)return say('The postbox','My postcard is on its way!')
- say('Postcard home','Dear Mum,\nI’m in Cornwall.',['I like the sea.','I like the boats.','I like the beach.'].map(v=>[v,()=>{
+ say(mem.find(q=>q.endsWith(' postcard.'))||'Postcard home','Dear Mum,\nI’m in Cornwall.',['I like the sea.','I like the boats.','I like the beach.'].map(v=>[v,()=>{
  post=v;remember(v);tone(179,58,.2);note('Posted! The last collection is at five.')
  }]),true)
 }
@@ -127,10 +128,10 @@ function notebook(){
  if(line){line=null;note("Line wound in.")}
  say('Friday, 1 August 1997 · '+clock(minutes), (house[r]?.[5] ?? [
  'Walk up the lane. Look for a butterfly.',
- 'Left to the cottage, right to the pier. Walk towards me for the beach.',
+ 'Left to the quay steps, right to the pier. Walk towards me for the beach.',
  'Go to the blue box. Pull when the line dips! Walk back down the pier to leave.',
  'Try the sandcastle and the sea. Head up the coast path for sunset.', 'The blue diary is on the desk. Go through the landing and hall to the kitchen.', 'Tap the table to sit down. The garden is on the left.', 'Tap the bend to watch the sunset. The gate leads back to the cove.', 'Head home for tea at the bottom of the path.', 'Tap the TV to change channels. The kitchen is behind you.', 'Tom is in the shed. The drive leads to the lane. Come back at dusk.', 'Look at the model boat on the workbench. The door leads outside.','The gate leads to the lane.','Sit with Lucy or try the swing.','Tap the swing to go higher.'
- ][r])+'\n\n'+(mem.join(' ')||'My first day in Cornwall.')+'\n\nTap a place or use the arrow keys. Space to act. H shows places. In the cottage and garden, W walks forward, S backs up and A/D turn.',[['Back'],...(house[r]?[['Wait here',waitHere]]:[]),['Show places',()=>{help=true}],[mute?'Sound on':'Sound off',()=>{mute=!mute;notebook()}]],true)
+ ][r])+'\n\n'+(mem.join(' ')||'My first day in Cornwall.')+'\n\nTap a place or use the arrow keys. Space to act. H shows places. In 3D areas, W walks forward, S backs up and A/D turn.',[['Back'],...(house[r]?[['Wait here',waitHere]]:[]),['Show places',()=>{help=true}],[mute?'Sound on':'Sound off',()=>{mute=!mute;notebook()}]],true)
 }
 $('book').onclick=notebook
 import pictures from './pictures.png'
@@ -282,7 +283,8 @@ function waitHere(){
 }
 function cross(to){
  const [id,,,,,,u,v]=to
- if(id===0&&(ate||minutes>=1110))return say('Mia','The gate is shut. Time to go inside.')
+ if(r===11&&id===0&&(ate||minutes>=1110))return say('Mia','The gate is shut. Time to go inside.')
+ if(id===20||r===20)chime([1175,1568],.1)
  if(id===10)remember('I visited the shed.')
  if(id===13){stopSwing=false;swung=t-10}
  if(id===14)tone(285,137,.19)
@@ -300,6 +302,25 @@ function houseDoors(){
  }
 }
 function extraRoutes(){
+ if(r===19)return point('Pump',0,0,0,0,()=>{
+  pump=t; tone(210,58,.5);remember('I tried the pump.');note('Brr! Cold water!')
+ })
+ if(r===20){
+  point('Mrs Bell',0,0,0,0,()=>say('Mrs Bell','Hello! What would you like?',[['A postcard',()=>approach(points.find(p=>p.name==='Cards'))],['An apple',()=>approach(points.find(p=>p.name==='Apples'))],['Just looking']]))
+  point('Cards',0,0,0,0,()=>{
+   if(post)return say('Mia','My card is on its way!')
+   const card=mem.find(q=>q.endsWith(' postcard.'))
+   if(card)return say('Mia',card+' The postbox is up the lane.')
+   say('Mrs Bell','Which postcard would you like?', ['boat','beach'].map(name=>['A '+name,()=>{
+    remember('I chose a '+name+' postcard.');note('To the postbox!')
+   }]))
+  })
+  point('Apples',0,0,0,0,()=>say('Mrs Bell','Which apple would you like?', ['Red','Green'].map(c=>[c,()=>{
+   tone(350,60,.13);remember('I ate a '+c.toLowerCase()+' apple.');note(c==='Red'?'Sweet!':'Sour!')
+  }])))
+  return
+ }
+ if(r===21)return
  if(r===8){
  point('TV',138,325,330,441,television,70)
  if(!familyHome()&&!ate)point('Lucy',222,392,313,452,()=>say('Lucy',breakfast?(jam?'You like jam. I like it too!':'No jam for Mia. I remember!'):'Let’s watch TV!',[['Watch TV',television],['Bye!']]),49)
@@ -415,13 +436,13 @@ function routes(){
  point('Home for tea ↓',491,440,515,470,()=>{enter(5,138,367);sitDown()})
  }else if(r>=8){extraRoutes()
  }else if(!r){
- point('Harbour ›',535,222,535,241,()=>enter(1,115,431),66)
+
 
  point('Postcard',140,219,185,380,postbox,32)
  point('Bell',310,276,318,358,()=>{chime([1260,1650],.12);note('My bike’s got a flat tyre!')},41)
  if(!caught)point('Catch',381,302,395,354,cast,41)
  }else if(r===1){
- point('‹ Cottage',49,409,12,430,()=>enter(0,521,267))
+
  point('Pier ›',599,415,628,425,()=>enter(2,169,420))
  point('Beach ↓',293,463,293,470,()=>enter(3,563,353))
  point('Charlie',414,345,351,420,charlie,51)
@@ -504,7 +525,7 @@ function approach(p){
  escort=[]
  if(!panel.hidden||afterFade)return
  if(seated())return p.fn()
- if(r===0&&p.name==='Harbour ›'&&x<432)go(490,329,()=>go(p.u,p.v,p.fn))
+ if(r===0&&p.name==='Green ›'&&x<432)go(490,329,()=>go(p.u,p.v,p.fn))
  else go(p.u,p.v,()=>{if(p.mark?.length>=5)face(p.mark[2]-x,p.mark[4]-y);p.fn()})
 }
 function act(){
@@ -539,7 +560,7 @@ main.onpointerdown=e=>{
  if(r===1&&a<82&&b>143&&b<390)return approach(points[4])
  if(r===1&&b>267&&b<380){scare=t;return splash(a,clamp(b,284,377))}
  if(r===2&&Math.abs(a-bounds(a,b)[0])>30){scare=t;return splash(a,b)}
- if(r===0&&b<280&&a>388)return approach(points.find(p=>p.name==='Harbour ›'))
+ if(r===0&&b<280&&a>388)return approach(points.find(p=>p.name==='Green ›'))
  if(r===1&&(a<25||a>615))return approach(points[a<25?0:1])
  go(a,b)
 }
@@ -577,7 +598,7 @@ function move(dt){
    const [rightX,rightZ]=arrowBasis||cottage.direction(1,0)
    ;[a,b]=[a*rightX-b*rightZ,a*rightZ+b*rightX]
   }
-  const length=hypot(a,b),speed=dt*(r===9?3.9:r===11?2.85:1.64)
+  const length=hypot(a,b),speed=dt*(r===19?2.46:r===9?3.9:r===11?2.85:1.64)
   if(dest&&length<=speed+.0001){
    x=dest.u;y=dest.v;const cb=dest.fn;dest=null;cb?.();return
   }
@@ -624,8 +645,8 @@ function move(dt){
  if(r===6&&y<221)points[1].fn()
  else if(r===6&&y>467)enter(3,420,355)
  else if(r===7&&y>467)enter(5,121,370)
- else if(!r&&y<235)enter(1,115,431)
- else if(r===1&&x<12)enter(0,516,266)
+ else if(!r&&y<235)enter(19)
+ else if(r===1&&x<12)enter(21)
  else if(r===1&&x>627)enter(2,135,420)
  else if(r===1&&y>467)enter(3,562,355)
  else if(r===2&&y>468)enter(1,577,422)
@@ -764,7 +785,7 @@ function critter(){
 }
 function frame(ms){
  let dt=Math.min(.06,(ms-last)/1000);last=ms;t+=dt
- if(wind)wind.gain.value=mute?0:[.011,.034,.043,.054,.005,.006,.021,.012,.004,.023,.008,.015,.008,.012,.003,.004,.004,.003,.012][r]*(1+.42*sin(t*1.19))
+ if(wind)wind.gain.value=mute?0:([.011,.034,.043,.054,.005,.006,.021,.012,.004,.023,.008,.015,.008,.012,.003,.004,.004,.003,.012,.016,.003,.029][r]??.01)*(1+.42*sin(t*1.19))
  if(started&&minutes<1230&&t>bird){bird=t+7+5*Math.random();tone(r?1250:2100,r?760:2980,r?.6:.17,.012);if(!r)tone(2540,1680,.22,.01,.2)}
  move(dt)
  fg.clearRect(0,0,640,480)
@@ -784,7 +805,7 @@ function frame(ms){
  const phase=clamp((age-.315)/.63,0,3)%1
  const jump=jumpingNow?4*phase*(1-phase)+1.6*onto*(1-onto):0
  const state={r,meal,entryAngle,arrival,evening:minutes>=1170,ate,familyHome:familyHome(),cleared:teaTime()?ate:breakfast||minutes>=720,tea:teaTime(),jam,speaker:panel.hidden?'':panel.querySelector('b')?.textContent,travel:sin(t*2.1)*(stopSwing?Math.exp(-Math.max(0,t-swung)*4):1)*(.38+.62*Math.exp(-Math.max(0,t-swung)*.26))}
- if(house[r])cottage.render({...state,t,view:views[r],heading,goal:dest?goal:null,x,z:y,dx,dy,moving,onto,jump,reading:!desk.hidden,tv,breeze,minutes,ate,carved,ball,watered,drip})
+ if(house[r])cottage.render({...state,pump,t,view:views[r],heading,goal:dest?goal:null,x,z:y,dx,dy,moving,onto,jump,reading:!desk.hidden,tv,breeze,minutes,ate,carved,ball,watered,drip})
  else draw({house:state,x:x/6.4,y:(y+(418-y)*onto)/4.8,jump,jumpingNow,dx,dy,walk:moving,time:t,swing:elapsed<.6?sin(elapsed*5.23):0,net:r===0&&elapsed<.8,portrait:look,boy:r===1?[65,87]:null,pitch:house[r]?.[3]??[.14,.115,1.06,.72,0,0,.065,.08][r],size:house[r]?.[4]??[.171,.139,.083,.105,0,0,.14,.18][r],warm:r===7||minutes>=1050})
  nearby=points.filter(p=>hypot(p.u-x,p.v-y)<(house[r]?(r===9?.86:.32):p.name==='Crab line'?85:47)).sort((a,b)=>hypot(a.u-x,a.v-y)-hypot(b.u-x,b.v-y))[0]
  $('places').hidden=!house[r]||!desk.hidden||jumpingNow||!panel.hidden||moving||!!afterFade

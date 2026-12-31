@@ -1,7 +1,15 @@
 import {rooms as house,doors,clock,period} from './cottage.js'
 import {start} from './study/interior.js'
 import {views,starts,position,nearest,walkPath,inside} from './walk.js'
-let cottage
+let cottage,heading=0,goal=null,arrowBasis=null
+const tankKeys=['w','s','a','d']
+function face(a,b){if(a||b)heading=Math.atan2(a,b)}
+function towardDoor(p){
+ if(p.target===undefined||p.mark.length<5)return null
+ const [,,a,,b]=p.mark
+ const l=hypot(a-p.u,b-p.v)
+ return l>0?[(a-p.u)/l,(b-p.v)/l]:null
+}
 import art from './village.png'
 import inland from './home.png'
 const home=new Image()
@@ -122,14 +130,14 @@ function notebook(){
  'Left to the cottage, right to the pier. Walk towards me for the beach.',
  'Go to the blue box. Pull when the line dips! Walk back down the pier to leave.',
  'Try the sandcastle and the sea. Head up the coast path for sunset.', 'The blue diary is on the desk. Go through the landing and hall to the kitchen.', 'Tap the table to sit down. The garden is on the left.', 'Tap the bend to watch the sunset. The gate leads back to the cove.', 'Head home for tea at the bottom of the path.', 'Tap the TV to change channels. The kitchen is behind you.', 'Tom is in the shed. The drive leads to the lane. Come back at dusk.', 'Look at the model boat on the workbench. The door leads outside.','The gate leads to the lane.','Sit with Lucy or try the swing.','Tap the swing to go higher.'
- ][r])+'\n\n'+(mem.join(' ')||'My first day in Cornwall.')+'\n\nTap a place or use the arrow keys. Space to act. H shows places.',[['Back'],...(house[r]?[['Wait here',waitHere]]:[]),['Show places',()=>{help=true}],[mute?'Sound on':'Sound off',()=>{mute=!mute;notebook()}]],true)
+ ][r])+'\n\n'+(mem.join(' ')||'My first day in Cornwall.')+'\n\nTap a place or use the arrow keys. Space to act. H shows places. In the cottage and garden, W walks forward, S backs up and A/D turn.',[['Back'],...(house[r]?[['Wait here',waitHere]]:[]),['Show places',()=>{help=true}],[mute?'Sound on':'Sound off',()=>{mute=!mute;notebook()}]],true)
 }
 $('book').onclick=notebook
 import pictures from './pictures.png'
 const desk=$('desk'),write=$('write'),saveKey='willowbay.house.1'
 let jumping=-10,tv=0,breeze=true,ate=false,meal=false,pages=[],current=0,ball=-10,tools=false,carved=false,night=false
 function storeDay(){
- try{localStorage.setItem(saveKey,JSON.stringify({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called,jam,breakfast,minutes,watered,room:r,px:x,py:y,plan:3}))}
+ try{localStorage.setItem(saveKey,JSON.stringify({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called,jam,breakfast,minutes,watered,room:r,px:x,py:y,plan:3,heading}))}
  catch{note('This browser cannot save the diary.')}
 }
 function restore(){
@@ -138,7 +146,7 @@ function restore(){
  ;({mem,tea,colour,caught,shell,post,castle,raced,crabs,seenSunset,ate,pages,tv,breeze,tools,carved,night,called,jam,breakfast}=day)
  minutes=day.minutes??(night?1320:seenSunset?1245:ate?1170:breakfast?540:450)
  watered=!!day.watered
- if(house[day.room]&&Number.isFinite(day.px)&&Number.isFinite(day.py))resume=[day.room,...(day.plan===3?[day.px,day.py]:starts[day.room])]
+ if(house[day.room]&&Number.isFinite(day.px)&&Number.isFinite(day.py))resume=[day.room,...(day.plan===3?[day.px,day.py,day.heading]:starts[day.room])]
  return true}catch{return false}
 }
 function pageButton(q,fn){
@@ -442,11 +450,14 @@ function enter(n,a,b,resuming=false){
  entryAngle=entry?Math.atan2(entry[6]-entry[4],entry[7]-entry[5]):Math.PI
  if(started&&!resuming&&prior!==n)minutes=Math.min(1320,minutes+(house[n]&&house[prior]?2:10))
  r=n;x=a;y=b;dest=null;keys={};help=false;line=null;foot=[];rings=[];stones=[];nearby=null
- arrival=t
+ arrival=t;goal=null;arrowBasis=null
  $('cottage').hidden=!house[n];$('kid').hidden=!!house[n]
  if(house[n]){
   const mark=resuming?[a,b]:entry?position(n,'',prior):starts[n]
   ;[x,y]=nearest(n,mark[0],mark[1])
+  heading=n===4?2.64:0
+  if(mark.length>=5)face(x-mark[2],y-mark[4])
+
  }else{
   let img=n>=4?home:pic,w=img.width/2,h=img.height/2
   still.drawImage(img,n%2*w+2,Math.floor(n%4/2)*h+2,w-4,h-4,0,0,640,480)
@@ -477,9 +488,10 @@ function go(a,b,fn){
  keys={};help=false;showUntil=0
  if(house[r]){
   if(seated()){fn?.();return}
-  const route=walkPath(r,x,y,...nearest(r,a,b))
+  goal=nearest(r,a,b)
+  const route=walkPath(r,x,y,...goal)
   function stepTo(){
-   if(!route.length){dest=null;fn?.();return}
+   if(!route.length){dest=null;goal=null;fn?.();return}
    const [u,v]=route.shift()
    dest={u,v,fn:stepTo}
   }
@@ -493,7 +505,7 @@ function approach(p){
  if(!panel.hidden||afterFade)return
  if(seated())return p.fn()
  if(r===0&&p.name==='Harbour ›'&&x<432)go(490,329,()=>go(p.u,p.v,p.fn))
- else go(p.u,p.v,p.fn)
+ else go(p.u,p.v,()=>{if(p.mark?.length>=5)face(p.mark[2]-x,p.mark[4]-y);p.fn()})
 }
 function act(){
  if(race)return push(race.x-20,360)
@@ -515,7 +527,7 @@ main.onpointerdown=e=>{
   const hit=cottage.tap(a,b,points)
   if(Array.isArray(hit)){if(!seated())go(...hit);else help=true}
   else if(hit)approach(hit)
-  else help=true
+  else if(seated())help=true
   return
  }
  if(r===6&&b<255)return approach(points[1])
@@ -535,12 +547,19 @@ onkeydown=e=>{
  if(e.key==='Escape'&&!desk.hidden)return shut();if(afterFade||!desk.hidden||t-jumping<2.52||!started||!panel.hidden||e.repeat)return
  sound()
  if(e.key==='Escape'||e.key==='?')return notebook()
- if(e.key.toLowerCase()==='h')return help=!help
- if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();return act()}
+ if(e.key.toLowerCase()==='h'){showUntil=0;help=!help;return}
+ if(e.key===' '&&(e.target.tagName!=='BUTTON'||!e.target.matches(':focus-visible'))){e.preventDefault();return act()}
  if(line)return
- escort=[];keys[e.key]=true;dest=null;showUntil=0;help=false
+ const key=e.key.length===1?e.key.toLowerCase():e.key
+ if(house[r]){
+  if(!tankKeys.includes(key)&&!key.startsWith('Arrow'))return
+  e.preventDefault()
+  if(e.target.tagName==='BUTTON')e.target.blur()
+  if(key.startsWith('Arrow')&&!Object.keys(keys).some(k=>k.startsWith('Arrow')))arrowBasis=cottage.direction(1,0)
+ }
+ escort=[];keys[key]=true;dest=null;goal=null;showUntil=0;help=false
 }
-onkeyup=e=>delete keys[e.key];onblur=()=>keys={}
+onkeyup=e=>delete keys[e.key.length===1?e.key.toLowerCase():e.key];onblur=()=>keys={}
 function move(dt){
  moving=false
  if(afterFade||!desk.hidden||t-jumping<2.52||!started||!panel.hidden||line||race)return
@@ -548,17 +567,36 @@ function move(dt){
  if(house[r]){
   if(seated())return
   if(dest){a=dest.u-x;b=dest.v-y}
-  else [a,b]=cottage.direction(a,b)
+  else if(tankKeys.some(k=>keys[k])){
+   const turn=Number(!!keys.a)-Number(!!keys.d)
+   heading+=turn*dt*2.58
+   const throttle=Number(!!keys.w)-Number(!!keys.s)
+   a=sin(heading)*throttle;b=cos(heading)*throttle
+  }else{
+   // Retain the input axes until release even when a camera cut reverses the view.
+   const [rightX,rightZ]=arrowBasis||cottage.direction(1,0)
+   ;[a,b]=[a*rightX-b*rightZ,a*rightZ+b*rightX]
+  }
   const length=hypot(a,b),speed=dt*(r===9?3.9:r===11?2.85:1.64)
   if(dest&&length<=speed+.0001){
    x=dest.u;y=dest.v;const cb=dest.fn;dest=null;cb?.();return
   }
   if(!length)return
   dx=a/length;dy=b/length
+  if(dest||!tankKeys.some(k=>keys[k]))face(dx,dy)
+  if(!dest&&t-arrival>.25){
+   for(const p of points){
+    const dir=towardDoor(p)
+    if(!dir||hypot(p.u-x,p.v-y)>.285)continue
+    if(dx*dir[0]+dy*dir[1]>.86){
+     keys={};p.fn();return
+    }
+   }
+  }
   const u=x+speed*dx,v=y+speed*dy
   if(dest||inside(r,u,v)){x=u;y=v}
-  else if(inside(r,u,y))x=u
-  else if(inside(r,x,v))y=v
+  else if(Math.abs(dx)>.001&&inside(r,u,y))x=u
+  else if(Math.abs(dy)>.001&&inside(r,x,v))y=v
   else return
   moving=true
   if(t>step){step=t+.26;tone(91,48,.078,.019)}
@@ -746,27 +784,31 @@ function frame(ms){
  const phase=clamp((age-.315)/.63,0,3)%1
  const jump=jumpingNow?4*phase*(1-phase)+1.6*onto*(1-onto):0
  const state={r,meal,entryAngle,arrival,evening:minutes>=1170,ate,familyHome:familyHome(),cleared:teaTime()?ate:breakfast||minutes>=720,tea:teaTime(),jam,speaker:panel.hidden?'':panel.querySelector('b')?.textContent,travel:sin(t*2.1)*(stopSwing?Math.exp(-Math.max(0,t-swung)*4):1)*(.38+.62*Math.exp(-Math.max(0,t-swung)*.26))}
- if(house[r])cottage.render({...state,t,view:views[r],x,z:y,dx,dy,moving,onto,jump,reading:!desk.hidden,tv,breeze,minutes,ate,carved,ball,watered,drip})
+ if(house[r])cottage.render({...state,t,view:views[r],heading,goal:dest?goal:null,x,z:y,dx,dy,moving,onto,jump,reading:!desk.hidden,tv,breeze,minutes,ate,carved,ball,watered,drip})
  else draw({house:state,x:x/6.4,y:(y+(418-y)*onto)/4.8,jump,jumpingNow,dx,dy,walk:moving,time:t,swing:elapsed<.6?sin(elapsed*5.23):0,net:r===0&&elapsed<.8,portrait:look,boy:r===1?[65,87]:null,pitch:house[r]?.[3]??[.14,.115,1.06,.72,0,0,.065,.08][r],size:house[r]?.[4]??[.171,.139,.083,.105,0,0,.14,.18][r],warm:r===7||minutes>=1050})
  nearby=points.filter(p=>hypot(p.u-x,p.v-y)<(house[r]?(r===9?.86:.32):p.name==='Crab line'?85:47)).sort((a,b)=>hypot(a.u-x,a.v-y)-hypot(b.u-x,b.v-y))[0]
  $('places').hidden=!house[r]||!desk.hidden||jumpingNow||!panel.hidden||moving||!!afterFade
- tips.hidden=!desk.hidden||jumpingNow||!!race||!panel.hidden||!!line||moving||!(help||showUntil>t)
- prompt.hidden=seated()||!desk.hidden||jumpingNow||!!race||!panel.hidden||!tips.hidden||moving||(!nearby&&!line)||(!line&&nearby&&/[‹›↓]/.test(nearby.name))
+ const exitsOnly=!!house[r]&&!seated()&&!help&&showUntil<=t
+ tips.classList.toggle('exitsOnly',exitsOnly)
+ tips.hidden=!desk.hidden||jumpingNow||!!race||!panel.hidden||!!line||moving||!!afterFade||(!house[r]&&!(help||showUntil>t))
+ $('places').textContent=exitsOnly?'Places':'Hide'
+ $('places').hidden||=seated()
+ prompt.hidden=seated()||!desk.hidden||jumpingNow||!!race||!panel.hidden||(!tips.hidden&&!exitsOnly)||moving||(!nearby&&!line)||nearby?.target!==undefined||(!line&&nearby&&/[‹›↓]/.test(nearby.name))
  let q=line?'Pull line':nearby?.name||''
  if(prompt.textContent!==q)prompt.textContent=q
  $('label').style.opacity=t<labelUntil&&panel.hidden?1:0
  requestAnimationFrame(frame)
 }
-$('places').onclick=()=>{help=tips.hidden;showUntil=0}
+$('places').onclick=()=>{help=tips.classList.contains('exitsOnly');showUntil=0}
 Promise.all([start($('cottage')),...[pic,home].map(img=>new Promise(ok=>{img.onload=ok}))]).then(([app])=>{
  cottage=app
  enter(6,470,421);requestAnimationFrame(frame)
  $('cover').hidden=false;$('book').hidden=true;$('kid').hidden=true;labelUntil=0; document.getElementById('label').textContent=''
  if(restore())$('begin').textContent='Continue summer　›'
  $('begin').onclick=()=>{
- $('cover').hidden=true;$('kid').hidden=false;started=true;sound();enter(...(resume||[4,...starts[4]]),true);chime([392,494,587,784])
+ $('cover').hidden=true;$('kid').hidden=false;started=true;sound();const [id,px,py,dir]=resume||[4,...starts[4]];enter(id,px,py,true);if(Number.isFinite(dir))heading=dir;chime([392,494,587,784])
  if(resume){note(house[r][0]+' · '+clock(minutes));return}
- say('Friday, 1 August 1997','It’s regatta day! Charlie’s down by the boats.\n\nTap to walk or use the arrows. Try the bed or the blue book on the desk. Tap Places to see what you can do.',[['Get up',()=>{showUntil=t+4}]],true)
+ say('Friday, 1 August 1997','It’s regatta day! Charlie’s down by the boats.\n\nTap the floor or use the arrows. W walks forward, S backs up and A/D turn Mia. Tap Places for things to try.',[['Get up',()=>{showUntil=t+4}]],true)
  }
 })
 home.src=inland

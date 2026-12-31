@@ -50,6 +50,9 @@ h1{font:italic bold 11cqw/.94 Georgia;letter-spacing:-.65cqw;margin:1.8cqw 0}
 #tips.home{position:absolute;bottom:1%;left:1%;width:98%;display:flex;flex-wrap:wrap;justify-content:center;gap:.5cqw}
 #tips.home button,#places{font:600 2cqw system-ui;position:static;transform:none;padding:1cqw 1.35cqw;background:#102531d9;border-radius:.6cqw}
 #tips.home button.exit{color:#ffe5aa}
+#tips.home.exitsOnly button:not(.exit){display:none}
+#tips.home.exitsOnly button.exit{padding:1.15cqw 1.8cqw;font-size:2.18cqw}
+#tips.home.exitsOnly~#prompt{bottom:9%}
 #places{position:absolute;left:2%;top:2%}
 </style>
 <main><canvas id="land" width=640 height=480></canvas><canvas id="kid"></canvas><canvas id="cottage" hidden></canvas><canvas id="front" width=640 height=480></canvas><div id="rim"></div>

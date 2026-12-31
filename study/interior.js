@@ -1,3 +1,4 @@
+import {pick} from '../picking.js'
 import * as T from 'three'
 import {makeCast} from '../model.js'
 import {family} from '../family.js'
@@ -760,9 +761,11 @@ function playable(){
  box(walnut,0,.119,0,.009,.2,.012,keepsake)
  obj(new T.ConeGeometry(.067,.152,3),red,-.01,.132,0,keepsake)
  const footballHome=new T.Vector3(8.55,-.035,11.49)
- const ray=new T.Raycaster(),pt=new T.Vector3(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+ const ray=new T.Raycaster(),pt=new T.Vector3()
+ const marker=new T.Mesh(new T.RingGeometry(.078,.11,32),new T.MeshBasicMaterial({color:0xffef98,transparent:true,opacity:.93,depthWrite:false}))
+ marker.rotation.x=-PI/2;marker.raycast=()=>{};scene.add(marker)
  const floorY=()=>('ABC'.includes(view)?U:rooms[view][4]?0:view==='K'?-.115:-.22)
- let prior='',yaw=0
+ let prior='',roomId
  function place(g,x,y,z,scale,turn,walking,sitting,t){
   g.root.visible=true;g.root.scale.setScalar(scale)
   g.root.position.set(x,y-(sitting?.56*scale:0),z)
@@ -795,9 +798,9 @@ function playable(){
  }
  function render(s){
   const {t,r,x,z,moving,meal,onto,jump,dx,dy}=s
-  const next=s.view
+  const next=s.view;roomId=r
   if(next!==prior||night!==s.evening){
-   if(next!==prior)yaw=next==='A'?2.64:0
+
    view=prior=next;night=s.evening;lighting()
   }
   const base=floorY()
@@ -818,7 +821,12 @@ function playable(){
   leaf.visible=s.reading;diary.visible=!s.reading
   breezeAt=s.breeze?t:breezeAt
   curtainsAt(breezeAt)
-  if(moving)yaw=Math.atan2(dx,dy)
+  const yaw=s.heading
+  marker.visible=!!s.goal
+  if(s.goal){
+   marker.position.set(s.goal[0],base+.026,s.goal[1])
+   marker.scale.setScalar((view==='I'?2:1)*(1+.1*sin(t*7)))
+  }
   place(mia,x,base+.009,z,.501,yaw,moving,false,t)
   mia.root.visible=!meal
   if(onto){
@@ -848,7 +856,7 @@ function playable(){
    C:[6.149,2.201,4.243,7.714,.621,5.581,77],
    D:[3.935,2.257,3.876,1.969,.716,2.207,78],
    E:[8.961,2.191,6.94,7.722,.686,5.239,78],
-   F:[5,2.23,6.989,5,.602,4.497,69],
+   F:[5,1.97,6.976,5,.793,4.26,66],
    G:[3.89,2.21,4.208,2.19,.578,5.698,76],
    I:[14.74,8.69,18.22,6.81,1.65,8.38,57],
    M:[24.35,2.45,13.99,24.75,.389,21.11,52],
@@ -860,8 +868,9 @@ function playable(){
   if(view==='I'&&(x>11||z>13.5))fixed.I=[11.49,6.92,18.76,15.25,.701,11.91,66]
   if(view==='I'&&z>14.65)fixed.I=[11.54,4.24,11.611,15.566,.84,16.749,69]
   if(view==='I'&&x<3.16)fixed.I=[5.944,3.688,10.53,1.268,.918,8.545,61]
-  if(view==='F'&&z>5.85)fixed.F=[5.1,1.881,3.25,4.91,.77,6.472,61]
+
   if(view==='B'&&z<4.03)fixed.B=[5,1.826,6.822,5,.639,3.719,62]
+  if(view==='F'&&z>5.82)fixed.F=[5.1,1.881,3.25,4.91,.77,6.472,61]
   if(view==='D'&&z>3.2&&x>2.66)fixed.D=[.62,2.193,1.153,2.38,.844,2.91,77]
   if(view==='E'&&x>8.4)fixed.E=[6.114,1.872,4.324,8.46,.908,5.982,64]
   if(view==='K'&&z>1.86)fixed.K=[22.51,1.78,5.555,22.358,.589,1.524,53]
@@ -877,19 +886,8 @@ function playable(){
  let breezeAt=0
  return {render,
   tap(a,b,points){
-   let best=null,distance=1
-   for(const p of points){
-    if(p.mark.length<5)continue
-    const [,,x,h,z]=p.mark
-    pt.set(x,h+Math.max(0,floorY()),z).project(cam)
-    if(Math.abs(pt.z)>1)continue
-    const d=Math.hypot(a-320*(1+pt.x),b-240*(1-pt.y))/p.rad
-    if(d<distance){distance=d;best=p}
-   }
-   if(best)return best
    ray.setFromCamera({x:a/320-1,y:1-b/240},cam)
-   floor.constant=-floorY()
-   return ray.ray.intersectPlane(floor,pt)?[pt.x,pt.z]:null
+   return pick(ray,scene,roomId,points,floorY(),ballMesh.position,mia)
   },
   direction(x,y){
    const a=cam.matrixWorld.elements

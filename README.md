@@ -4,7 +4,7 @@ A solo English adventure in a fictional Cornish village on 1 August 1997. Downlo
 
 ## A summer walk
 
-Tap to move and tap objects to approach them. The arrow keys move Mia, Space acts nearby, H shows places, and the question mark opens the notebook. Use Places at the cottage to see nearby actions and destinations. The notebook also offers Show places.
+Tap to move and tap objects to approach them. The arrow keys move Mia, Space acts nearby, H shows places, and the question mark opens the notebook. At the cottage and on its grounds, hold W to walk forward or S to reverse. A and D turn Mia left and right. Walk towards a doorway, tap it, or choose its destination along the bottom. Places reveals the other actions. The notebook also offers Show places.
 
 - In the attic play the cassette, look out of the window or choose Places and Landing. Tap the blue diary on the desk. Pick a memory and an English sentence. The book reopens to your latest entry. Try the window, the teddy or the flowered bed.
 - Take Downstairs from the landing and choose Kitchen in the hall. Tap the checked table for breakfast. Lucy remembers your answer about jam when you visit her by the TV. Help Tom paint the boat in the shed, kick the ball or follow the drive to the lane. Use the question mark and Wait here to reach tea time. After tea sit with Lucy on the doorstep, wait for stars and cross the lawn to the swing. You can also reach the doorstep after tea. Take the lane to the harbour. Ring the bicycle bell, post a card or follow the lane to the harbour.
